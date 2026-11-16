@@ -28,7 +28,11 @@ export class ITAssetDashboard extends Component {
                 state_distribution: [],
                 category_distribution: [],
                 fleet_comparison: { assets: 0, units: 0, ratio: 0 },
-                request_stats: { total_all: 0, total_asset: 0, total_material: 0, fulfilled_all: 0, fulfilled_asset: 0, fulfilled_material: 0, max_val: 1, groups: [] }
+                request_stats: { total_all: 0, total_asset: 0, total_material: 0, fulfilled_all: 0, fulfilled_asset: 0, fulfilled_material: 0, max_val: 1, groups: [] },
+                tickets_open: 0,
+                tickets_overdue: 0,
+                tickets_resolved_today: 0,
+                tickets_my_open: 0
             }
         });
 
@@ -70,6 +74,10 @@ export class ITAssetDashboard extends Component {
                 { id: 2, type: 'asset', title: 'New laptop registered', user: 'Admin', time: '1 hour ago', status: 'new' },
             ]
         });
+    }
+
+    openTickets() {
+        this.action.doAction("it_asset.action_it_ticket");
     }
 
     get selectedCategoriesNames() {

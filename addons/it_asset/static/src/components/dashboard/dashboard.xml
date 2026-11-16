@@ -484,57 +484,65 @@
                     </div>
                 </div>
 
-                <!-- Footer Stats (Support & Recent) -->
-                <!-- <div class="row g-4">
-                    <div class="col-12 col-md-6">
+                <!-- Footer Stats: IT Helpdesk -->
+                <div class="row g-4">
+                    <div class="col-12">
                         <div class="chart-panel shadow-sm">
-                            <h4 class="mb-3">IT Helpdesk (Upcoming)</h4>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h4 class="mb-0">IT Helpdesk</h4>
+                                <button class="btn btn-sm btn-primary" t-on-click="() => this.openTickets()">
+                                    <i class="fa fa-ticket me-1"></i> Open Tickets
+                                </button>
+                            </div>
                             <div class="row g-2">
-                                <div class="col-6">
+                                <div class="col-6 col-md-3">
                                     <div class="p-3 bg-light rounded-3 border d-flex align-items-center">
-                                        <div class="me-2 me-md-3 p-2 bg-white rounded shadow-sm d-none d-sm-block"><i class="fa fa-ticket text-primary"></i></div>
+                                        <div class="me-2 me-md-3 p-2 bg-white rounded shadow-sm d-none d-sm-block">
+                                            <i class="fa fa-ticket text-primary"></i>
+                                        </div>
                                         <div>
                                             <div class="text-muted small fw-bold" style="font-size: 0.65rem;">ACTIVE TICKETS</div>
                                             <div class="h4 mb-0 fw-bold" t-esc="state.stats.tickets_open"/>
                                         </div>
                                     </div>
                                 </div>
-                                <div class="col-6">
+                                <div class="col-6 col-md-3">
                                     <div class="p-3 bg-light rounded-3 border d-flex align-items-center">
-                                        <div class="me-2 me-md-3 p-2 bg-white rounded shadow-sm d-none d-sm-block"><i class="fa fa-user-plus text-success"></i></div>
+                                        <div class="me-2 me-md-3 p-2 bg-white rounded shadow-sm d-none d-sm-block">
+                                            <i class="fa fa-exclamation-triangle text-danger"></i>
+                                        </div>
                                         <div>
-                                            <div class="text-muted small fw-bold" style="font-size: 0.65rem;">ACCOUNTS REQ</div>
-                                            <div class="h4 mb-0 fw-bold" t-esc="state.stats.account_requests_pending"/>
+                                            <div class="text-muted small fw-bold" style="font-size: 0.65rem;">OVERDUE</div>
+                                            <div class="h4 mb-0 fw-bold text-danger" t-esc="state.stats.tickets_overdue"/>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="p-3 bg-light rounded-3 border d-flex align-items-center">
+                                        <div class="me-2 me-md-3 p-2 bg-white rounded shadow-sm d-none d-sm-block">
+                                            <i class="fa fa-check-circle text-success"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-muted small fw-bold" style="font-size: 0.65rem;">RESOLVED TODAY</div>
+                                            <div class="h4 mb-0 fw-bold text-success" t-esc="state.stats.tickets_resolved_today"/>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="p-3 bg-light rounded-3 border d-flex align-items-center">
+                                        <div class="me-2 me-md-3 p-2 bg-white rounded shadow-sm d-none d-sm-block">
+                                            <i class="fa fa-user text-info"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-muted small fw-bold" style="font-size: 0.65rem;">ASSIGNED TO ME</div>
+                                            <div class="h4 mb-0 fw-bold text-info" t-esc="state.stats.tickets_my_open"/>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="col-12 col-md-6">
-                        <div class="chart-panel shadow-sm">
-                            <h4 class="mb-3">Activity Log</h4>
-                            <div class="activity-log">
-                                <t t-foreach="state.stats.recent_activities" t-as="activity" t-key="activity.id">
-                                    <div class="log-entry">
-                                        <div class="entry-icon shadow-sm">
-                                            <i t-if="activity.type == 'ticket'" class="fa fa-ticket"></i>
-                                            <i t-if="activity.type == 'request'" class="fa fa-user-plus"></i>
-                                            <i t-if="activity.type == 'asset'" class="fa fa-laptop"></i>
-                                        </div>
-                                        <div class="flex-grow-1 overflow-hidden">
-                                            <div class="fw-bold small text-truncate" t-esc="activity.title"/>
-                                            <div class="text-muted text-truncate" style="font-size: 0.7rem;" t-esc="activity.time"/>
-                                        </div>
-                                        <span t-attf-class="badge rounded-pill bg-{{activity.status === 'new' ? 'success' : (activity.status === 'pending' ? 'warning' : 'primary')}} bg-opacity-10 text-{{activity.status === 'new' ? 'success' : (activity.status === 'pending' ? 'warning' : 'primary')}} small px-2 px-md-3">
-                                            <t t-esc="activity.status.toUpperCase()"/>
-                                        </span>
-                                    </div>
-                                </t>
-                            </div>
-                        </div>
-                    </div>
-                </div> -->
+                </div>
                 
                 <!-- Bottom spacing for aesthetic scroll -->
                 <div style="height: 40px;"></div>

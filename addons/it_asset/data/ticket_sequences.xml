@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <!-- Sequence for IT Helpdesk Ticket -->
+        <!-- Number only; Roman month and TKT/GSI-IT/year are added in Python. -->
+        <record id="seq_it_asset_ticket" model="ir.sequence">
+            <field name="name">IT Helpdesk Ticket Sequence</field>
+            <field name="code">it_asset.ticket</field>
+            <field name="prefix"></field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>

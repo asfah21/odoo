@@ -20,3 +20,6 @@ from . import ask_ai_history
 from . import ask_ai_dictionary
 from . import ask_ai_settings
 from . import ask_ai
+from . import ticket_category
+from . import ticket_sla
+from . import ticket

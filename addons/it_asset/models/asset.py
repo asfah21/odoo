@@ -444,7 +444,7 @@ class ITAsset(models.Model):
             'unavailable_broken': self.search_count(domain + [('asset_type', '=', 'it'), ('state', '=', 'maintenance')]),
             'retired': self.search_count(domain + [('asset_type', '=', 'it'), ('state', '=', 'retired')]),
             'op_available': 0, 'op_assigned': 0, 'op_unavailable_broken': 0, 'op_maintenance': 0,
-            'tickets_open': 0, 'account_requests_pending': 0 # Placeholders
+            'account_requests_pending': 0 # Placeholder
         }
 
         # 1. Operational Stats Grouping
@@ -457,7 +457,27 @@ class ITAsset(models.Model):
             elif state == 'maintenance' or state == 'retired':
                 stats['op_maintenance'] += count
 
-        # 2. Category Distribution
+        # 2. IT Ticketing stats
+        # Record rules apply here: agents/managers see all tickets, regular
+        # users only see their own, which is the expected dashboard behaviour.
+        Ticket = self.env['it_asset.ticket']
+        now = fields.Datetime.now()
+        today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        ticket_open_domain = [('state', 'not in', ('resolved', 'closed', 'cancelled'))]
+        ticket_overdue_domain = Ticket._get_overdue_domain(now)
+        stats.update({
+            'tickets_open': Ticket.search_count(ticket_open_domain),
+            'tickets_overdue': Ticket.search_count(ticket_overdue_domain),
+            'tickets_resolved_today': Ticket.search_count([
+                ('state', 'in', ('resolved', 'closed')),
+                ('resolved_date', '>=', today_start),
+            ]),
+            'tickets_my_open': Ticket.search_count(
+                ticket_open_domain + [('assigned_to_id.user_id', '=', self.env.uid)]
+            ),
+        })
+
+        # 3. Category Distribution
         cat_groups = self._read_group(domain + [('asset_type', '=', 'it')], ['category_id'], ['__count'])
         category_data = []
         

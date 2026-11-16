@@ -49,8 +49,30 @@ Modul **IT Asset Management** untuk Odoo 18. Digunakan untuk mengelola aset IT d
 - Distribusi kondisi laptop (Good, Degraded, Broken).
 - Perbandingan aset operasional vs unit fleet.
 - Statistik pemakaian printer.
+- Statistik IT Helpdesk: active tickets, overdue, resolved today, assigned to me.
 
-### 9. Stock Integration
+### 9. IT Ticketing (Helpdesk)
+- Ticket IT dengan nomor otomatis format `0001/XI/TKT/GSI-IT/2026`.
+- Kategori: Hardware, Software & Application, Network & Internet, Account & Access, Email, Printer, Other.
+- Prioritas: Low, Medium, High, Urgent.
+- Workflow: New → Assigned → In Progress → Pending → Resolved → Closed (plus Cancelled dan Reopen).
+- SLA berbasis jam kerja perusahaan (`resource.calendar`), dengan respons dan resolusi deadline.
+- SLA otomatis dijeda saat ticket berstatus Pending dan dilanjutkan saat ticket diproses kembali.
+- Kanban, list, form, pivot, dan graph analysis.
+- Requester hanya melihat tiket sendiri; agent IT melihat semua tiket.
+- Integrasi ke asset (smart button Tickets) dan damage report (Create Damage Report).
+- Cron pengecekan SLA breach dan auto-close tiket resolved.
+
+Default SLA (dapat diubah di **IT Ticketing → Configuration → SLA Policies**):
+
+| Prioritas | Response | Resolution | Warning |
+|-----------|----------|------------|---------|
+| Low       | 8 jam    | 40 jam     | 4 jam   |
+| Medium    | 4 jam    | 16 jam     | 2 jam   |
+| High      | 2 jam    | 8 jam      | 1 jam   |
+| Urgent    | 1 jam    | 4 jam      | 0,5 jam |
+
+### 10. Stock Integration
 - Terintegrasi dengan modul **Inventory** Odoo.
 - Setiap aset yang menggunakan produk storable akan otomatis dipindahkan dari lokasi IT ke lokasi User saat ditugaskan.
 - Consumable stock otomatis berkurang saat di-handover.
@@ -61,19 +83,41 @@ Modul **IT Asset Management** untuk Odoo 18. Digunakan untuk mengelola aset IT d
 
 ```
 IT (App)
-├── Asset Management
+├── Dashboard
+├── IT Ticketing
+│   ├── Tickets (agent)
+│   ├── Assigned to Me (agent)
+│   ├── My Requests
+│   ├── Reporting (agent)
+│   │   └── Ticket Analysis
+│   └── Configuration (manager)
+│       ├── Categories
+│       └── SLA Policies
+├── Inventory
 │   ├── IT
-│   │   └── IT Assets (list/form)
-│   └── Operational
-│       └── Operational Assets (list/form)
+│   └── Operation
+├── Activity
+│   ├── History
+│   ├── Categories
+│   ├── Maintenances
+│   ├── Consumables
+│   ├── Printer Usage
+│   └── Swap History
 ├── Fleet
-│   └── Units / Vehicles
-└── Form
-    ├── Asset Request
-    ├── Account Request
-    ├── Handover
-    ├── Item Handover
-    └── Damage Report
+│   ├── Fleet Units
+│   └── Fleet Categories
+├── Form
+│   ├── Asset Request
+│   ├── Account Request
+│   ├── Material Request
+│   ├── Handover
+│   ├── Item Handover
+│   └── Damage Report
+└── AI
+    ├── Chat
+    ├── Setting
+    ├── Dictionary
+    └── Feedback
 ```
 
 ---
@@ -97,6 +141,9 @@ IT (App)
 | `it_asset.consumable` | Data consumable |
 | `it_asset.unit` | Unit/vehicle untuk operational assets |
 | `it_asset.swap` | Riwayat swap aset antar unit |
+| `it_asset.ticket` | IT helpdesk ticket |
+| `it_asset.ticket.category` | Kategori ticket IT |
+| `it_asset.ticket.sla` | Kebijakan SLA ticket |
 | `it_asset.excel_template` | Abstract model untuk export Excel |
 
 ---
@@ -152,6 +199,18 @@ Template yang tersedia:
 2. Isi data permintaan.
 3. Submit → Approve → Fulfill.
 4. Klik **Export Excel** untuk download form permintaan.
+
+### IT Ticketing
+1. Semua internal user otomatis masuk group **IT Ticketing / Requester**. Pastikan user IT sudah masuk group **IT Ticketing / Agent**; manager juga perlu group **IT Ticketing / Manager** untuk konfigurasi.
+2. Requester membuka **IT → IT Ticketing → My Requests → New**, lalu isi subject, kategori, prioritas, deskripsi, dan asset (opsional).
+3. Agent IT membuka **Tickets** atau **Assigned to Me**, lalu klik **Assign to Me** dan **Start Work**.
+4. Jika menunggu user, vendor, atau spare part, klik **Set Pending**; klik **Resume** saat ticket siap diproses lagi.
+5. Isi **Resolution**, lalu **Resolve** dan **Close**.
+6. Gunakan **Create Damage Report** jika ticket perlu dibuatkan BA kerusakan aset.
+7. SLA deadline dihitung otomatis berdasarkan jam kerja perusahaan (`resource.calendar`).
+8. SLA dijeda saat ticket **Pending** dan dilanjutkan saat ticket diproses kembali.
+9. Konfigurasi kategori dan SLA ada di **IT Ticketing → Configuration** (manager).
+10. Auto-close tiket resolved diatur lewat System Parameter `it_asset.ticket_auto_close_days` (default 7 hari, isi `0` untuk menonaktifkan).
 
 ---
 

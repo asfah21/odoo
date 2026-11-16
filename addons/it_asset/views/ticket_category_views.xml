@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_it_ticket_category_list" model="ir.ui.view">
+        <field name="name">it.ticket.category.list</field>
+        <field name="model">it_asset.ticket.category</field>
+        <field name="arch" type="xml">
+            <list string="Ticket Categories">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="default_ticket_type"/>
+                <field name="default_assignee_id"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_it_ticket_category_form" model="ir.ui.view">
+        <field name="name">it.ticket.category.form</field>
+        <field name="model">it_asset.ticket.category</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Category name..."/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="default_ticket_type"/>
+                            <field name="default_assignee_id"/>
+                            <field name="sequence"/>
+                        </group>
+                        <group>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <group string="Description">
+                        <field name="description" nolabel="1" placeholder="When should this category be used?"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_it_ticket_category" model="ir.actions.act_window">
+        <field name="name">Ticket Categories</field>
+        <field name="res_model">it_asset.ticket.category</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a ticket category.</p>
+        </field>
+    </record>
+
+    <menuitem id="it_asset_menu_ticket_categories"
+              name="Categories"
+              parent="it_asset_menu_ticket_config"
+              action="action_it_ticket_category"
+              sequence="10"
+              groups="it_asset.group_it_ticket_manager"/>
+</odoo>

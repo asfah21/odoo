@@ -1,0 +1,396 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================
+         Ticket list
+         ============================================================ -->
+    <record id="view_it_ticket_list" model="ir.ui.view">
+        <field name="name">it.ticket.list</field>
+        <field name="model">it_asset.ticket</field>
+        <field name="arch" type="xml">
+            <list string="Tickets"
+                  decoration-danger="sla_resolution_status == 'breached'"
+                  decoration-warning="sla_resolution_status == 'warning'"
+                  decoration-muted="state in ('closed', 'cancelled')">
+                <field name="name" string="Reference"/>
+                <field name="subject"/>
+                <field name="category_id"/>
+                <field name="priority" widget="badge"
+                       decoration-danger="priority == 'urgent'"
+                       decoration-warning="priority == 'high'"
+                       decoration-info="priority == 'medium'"
+                       decoration-muted="priority == 'low'"/>
+                <field name="reported_by_id"/>
+                <field name="assigned_to_id"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'new'"
+                       decoration-primary="state == 'assigned'"
+                       decoration-warning="state in ('in_progress', 'pending')"
+                       decoration-success="state in ('resolved', 'closed')"
+                       decoration-danger="state == 'cancelled'"/>
+                <field name="create_date" optional="show"/>
+                <field name="resolution_deadline" optional="show"/>
+                <field name="sla_resolution_status" widget="badge"
+                       decoration-success="sla_resolution_status == 'met'"
+                       decoration-warning="sla_resolution_status == 'warning'"
+                       decoration-danger="sla_resolution_status == 'breached'"
+                       decoration-muted="sla_resolution_status == 'na'"
+                       optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ============================================================
+         Ticket kanban
+         ============================================================ -->
+    <record id="view_it_ticket_kanban" model="ir.ui.view">
+        <field name="name">it.ticket.kanban</field>
+        <field name="model">it_asset.ticket</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false" class="o_kanban_small_column">
+                <field name="name"/>
+                <field name="subject"/>
+                <field name="category_id"/>
+                <field name="priority"/>
+                <field name="state"/>
+                <field name="reported_by_id"/>
+                <field name="assigned_to_id"/>
+                <field name="resolution_deadline"/>
+                <field name="sla_resolution_status"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <strong class="text-truncate" t-esc="record.name.value"/>
+                            <field name="priority" widget="badge"/>
+                        </div>
+                        <div class="text-truncate mt-1" t-esc="record.subject.value"/>
+                        <div class="text-muted small text-truncate mt-1">
+                            <field name="category_id"/>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <span class="text-muted small">
+                                <i class="fa fa-user-o me-1"/>
+                                <field name="reported_by_id"/>
+                            </span>
+                            <field name="assigned_to_id" widget="many2one_avatar_employee"/>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <field name="sla_resolution_status" widget="badge"/>
+                            <span class="text-muted small" t-if="record.resolution_deadline.value">
+                                <i class="fa fa-clock-o me-1"/>
+                                <field name="resolution_deadline" widget="datetime"/>
+                            </span>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ============================================================
+         Ticket form
+         ============================================================ -->
+    <record id="view_it_ticket_form" model="ir.ui.view">
+        <field name="name">it.ticket.form</field>
+        <field name="model">it_asset.ticket</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_assign_to_me" string="Assign to Me" type="object"
+                            class="oe_highlight"
+                            invisible="state not in ('new', 'assigned')"
+                            groups="it_asset.group_it_ticket_agent"/>
+                    <button name="action_start" string="Start Work" type="object"
+                            class="oe_highlight"
+                            invisible="state != 'assigned'"
+                            groups="it_asset.group_it_ticket_agent"/>
+                    <button name="action_set_pending" string="Set Pending" type="object"
+                            invisible="state != 'in_progress'"
+                            groups="it_asset.group_it_ticket_agent"/>
+                    <button name="action_resume" string="Resume" type="object"
+                            class="oe_highlight"
+                            invisible="state != 'pending'"
+                            groups="it_asset.group_it_ticket_agent"/>
+                    <button name="action_resolve" string="Resolve" type="object"
+                            class="oe_highlight"
+                            invisible="state not in ('in_progress', 'pending')"
+                            groups="it_asset.group_it_ticket_agent"/>
+                    <button name="action_close" string="Close" type="object"
+                            class="oe_highlight"
+                            invisible="state != 'resolved'"
+                            groups="it_asset.group_it_ticket_agent"/>
+                    <button name="action_reopen" string="Reopen" type="object"
+                            invisible="state not in ('resolved', 'closed')"
+                            groups="it_asset.group_it_ticket_agent"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ('resolved', 'closed', 'cancelled')"
+                            confirm="Cancel this ticket?"
+                            groups="it_asset.group_it_ticket_manager"/>
+                    <button name="action_create_damage_report" string="Create Damage Report"
+                            type="object" icon="fa-wrench"
+                            invisible="not asset_id or state == 'cancelled'"
+                            groups="it_asset.group_it_ticket_agent"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="new,assigned,in_progress,pending,resolved,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_damage_reports" type="object"
+                                class="oe_stat_button" icon="fa-wrench"
+                                invisible="damage_report_count == 0">
+                            <field name="damage_report_count" widget="statinfo" string="Damage Reports"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="subject" placeholder="Short summary of the issue or request..."/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="name" readonly="1"/>
+                            <field name="ticket_type"/>
+                            <field name="category_id"/>
+                            <field name="priority" widget="radio" options="{'horizontal': true}"/>
+                            <field name="channel"/>
+                        </group>
+                        <group>
+                            <field name="reported_by_id"/>
+                            <field name="department_id"/>
+                            <field name="assigned_to_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group string="Asset / Location">
+                        <group>
+                            <field name="asset_id"/>
+                            <field name="asset_tag"/>
+                            <field name="unit_id"/>
+                        </group>
+                        <group>
+                            <field name="location_detail"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Description" name="description">
+                            <field name="description" placeholder="Describe the issue or request..."/>
+                        </page>
+                        <page string="Resolution" name="resolution">
+                            <group>
+                                <field name="pending_reason" invisible="state != 'pending'"/>
+                                <field name="root_cause"/>
+                                <field name="resolved_by_id" readonly="1"/>
+                            </group>
+                            <field name="resolution" placeholder="What was done to resolve this ticket?"/>
+                        </page>
+                        <page string="SLA" name="sla">
+                            <group>
+                                <field name="sla_id" readonly="1"/>
+                                <field name="response_deadline" readonly="1"/>
+                                <field name="first_response_date" readonly="1"/>
+                                <field name="sla_response_status" widget="badge"/>
+                                <field name="resolution_deadline" readonly="1"/>
+                                <field name="resolved_date" readonly="1"/>
+                                <field name="closed_date" readonly="1"/>
+                                <field name="sla_resolution_status" widget="badge"/>
+                                <field name="sla_paused_at" readonly="1" invisible="not sla_paused_at"/>
+                                <field name="reopen_count" readonly="1"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================
+         Ticket search
+         ============================================================ -->
+    <record id="view_it_ticket_search" model="ir.ui.view">
+        <field name="name">it.ticket.search</field>
+        <field name="model">it_asset.ticket</field>
+        <field name="arch" type="xml">
+            <search string="Search Tickets">
+                <field name="name" string="Ticket"
+                       filter_domain="['|', ('name', 'ilike', self), ('subject', 'ilike', self)]"/>
+                <field name="subject"/>
+                <field name="category_id"/>
+                <field name="reported_by_id"/>
+                <field name="assigned_to_id"/>
+                <field name="asset_id"/>
+                <field name="department_id"/>
+
+                <filter string="Assigned to Me" name="my_tickets"
+                        domain="[('assigned_to_id.user_id', '=', uid)]"/>
+                <filter string="Reported by Me" name="my_reported"
+                        domain="[('reported_by_id.user_id', '=', uid)]"/>
+                <separator/>
+                <filter string="Open" name="open"
+                        domain="[('state', 'not in', ('resolved', 'closed', 'cancelled'))]"/>
+                <filter string="Unassigned" name="unassigned"
+                        domain="[('assigned_to_id', '=', False), ('state', 'not in', ('resolved', 'closed', 'cancelled'))]"/>
+                <filter string="Overdue" name="overdue" domain="[('is_overdue', '=', True)]"/>
+                <separator/>
+                <filter string="Resolved" name="resolved" domain="[('state', '=', 'resolved')]"/>
+                <filter string="Closed" name="closed" domain="[('state', '=', 'closed')]"/>
+                <filter string="Cancelled" name="cancelled" domain="[('state', '=', 'cancelled')]"/>
+
+                <group expand="0" string="Group By">
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Priority" name="group_priority" context="{'group_by': 'priority'}"/>
+                    <filter string="Category" name="group_category" context="{'group_by': 'category_id'}"/>
+                    <filter string="Assignee" name="group_assignee" context="{'group_by': 'assigned_to_id'}"/>
+                    <filter string="Reporter" name="group_reporter" context="{'group_by': 'reported_by_id'}"/>
+                    <filter string="Department" name="group_department" context="{'group_by': 'department_id'}"/>
+                    <filter string="Ticket Type" name="group_type" context="{'group_by': 'ticket_type'}"/>
+                    <filter string="Channel" name="group_channel" context="{'group_by': 'channel'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============================================================
+         Reporting views
+         ============================================================ -->
+    <record id="view_it_ticket_pivot" model="ir.ui.view">
+        <field name="name">it.ticket.pivot</field>
+        <field name="model">it_asset.ticket</field>
+        <field name="arch" type="xml">
+            <pivot string="Ticket Analysis">
+                <field name="category_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="priority" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_it_ticket_graph" model="ir.ui.view">
+        <field name="name">it.ticket.graph</field>
+        <field name="model">it_asset.ticket</field>
+        <field name="arch" type="xml">
+            <graph string="Tickets" type="bar">
+                <field name="category_id"/>
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_it_ticket_activity" model="ir.ui.view">
+        <field name="name">it.ticket.activity</field>
+        <field name="model">it_asset.ticket</field>
+        <field name="arch" type="xml">
+            <activity string="Ticket Activities">
+                <field name="name"/>
+                <field name="subject"/>
+                <field name="assigned_to_id"/>
+                <templates>
+                    <div t-name="activity-box">
+                        <div class="d-flex align-items-center gap-2">
+                            <field name="assigned_to_id" widget="many2one_avatar_employee"/>
+                            <strong t-esc="record.name.value"/>
+                        </div>
+                        <div class="text-muted small text-truncate" t-esc="record.subject.value"/>
+                    </div>
+                </templates>
+            </activity>
+        </field>
+    </record>
+
+    <!-- ============================================================
+         Actions
+         ============================================================ -->
+    <record id="action_it_ticket" model="ir.actions.act_window">
+        <field name="name">Tickets</field>
+        <field name="res_model">it_asset.ticket</field>
+        <field name="view_mode">kanban,list,form,activity</field>
+        <field name="search_view_id" ref="view_it_ticket_search"/>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No tickets yet.</p>
+            <p>Create a ticket when an employee reports an IT issue or request.</p>
+        </field>
+    </record>
+
+    <record id="action_it_ticket_my" model="ir.actions.act_window">
+        <field name="name">Assigned to Me</field>
+        <field name="res_model">it_asset.ticket</field>
+        <field name="view_mode">kanban,list,form,activity</field>
+        <field name="search_view_id" ref="view_it_ticket_search"/>
+        <field name="domain">[('assigned_to_id.user_id', '=', uid)]</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">You have no assigned tickets.</p>
+        </field>
+    </record>
+
+    <record id="action_it_ticket_my_requests" model="ir.actions.act_window">
+        <field name="name">My Requests</field>
+        <field name="res_model">it_asset.ticket</field>
+        <field name="view_mode">kanban,list,form,activity</field>
+        <field name="search_view_id" ref="view_it_ticket_search"/>
+        <field name="domain">[('reported_by_id.user_id', '=', uid)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">You have not submitted any tickets.</p>
+            <p>Create a ticket when you need help from the IT team.</p>
+        </field>
+    </record>
+
+    <record id="action_it_ticket_analysis" model="ir.actions.act_window">
+        <field name="name">Ticket Analysis</field>
+        <field name="res_model">it_asset.ticket</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="search_view_id" ref="view_it_ticket_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No ticket data to analyse yet.</p>
+        </field>
+    </record>
+
+    <!-- ============================================================
+         Menus
+         ============================================================ -->
+    <menuitem id="it_asset_menu_ticketing"
+              name="IT Ticketing"
+              parent="it_asset_menu_root"
+              sequence="5"
+              groups="it_asset.group_it_ticket_user"/>
+
+    <menuitem id="it_asset_menu_ticket_tickets"
+              name="Tickets"
+              parent="it_asset_menu_ticketing"
+              action="action_it_ticket"
+              sequence="10"
+              groups="it_asset.group_it_ticket_agent"/>
+
+    <menuitem id="it_asset_menu_ticket_my"
+              name="Assigned to Me"
+              parent="it_asset_menu_ticketing"
+              action="action_it_ticket_my"
+              sequence="20"
+              groups="it_asset.group_it_ticket_agent"/>
+
+    <menuitem id="it_asset_menu_ticket_my_requests"
+              name="My Requests"
+              parent="it_asset_menu_ticketing"
+              action="action_it_ticket_my_requests"
+              sequence="30"
+              groups="it_asset.group_it_ticket_user"/>
+
+    <menuitem id="it_asset_menu_ticket_reporting"
+              name="Reporting"
+              parent="it_asset_menu_ticketing"
+              sequence="40"
+              groups="it_asset.group_it_ticket_agent"/>
+
+    <menuitem id="it_asset_menu_ticket_analysis"
+              name="Ticket Analysis"
+              parent="it_asset_menu_ticket_reporting"
+              action="action_it_ticket_analysis"
+              sequence="10"
+              groups="it_asset.group_it_ticket_agent"/>
+
+    <menuitem id="it_asset_menu_ticket_config"
+              name="Configuration"
+              parent="it_asset_menu_ticketing"
+              sequence="90"
+              groups="it_asset.group_it_ticket_manager"/>
+</odoo>

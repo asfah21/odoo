@@ -25,3 +25,12 @@ access_it_asset_ask_ai_term,ask.ai.term,model_it_asset_ask_ai_term,base.group_us
 access_it_asset_ask_ai_term_system,ask.ai.term.system,model_it_asset_ask_ai_term,base.group_system,1,1,1,1
 access_it_asset_ask_ai_setting,ask.ai.setting,model_it_asset_ask_ai_setting,base.group_user,1,0,0,0
 access_it_asset_ask_ai_setting_system,ask.ai.setting.system,model_it_asset_ask_ai_setting,base.group_system,1,1,1,1
+access_it_asset_ticket_user,it_asset.ticket,model_it_asset_ticket,it_asset.group_it_ticket_user,1,1,1,0
+access_it_asset_ticket_agent,it_asset.ticket,model_it_asset_ticket,it_asset.group_it_ticket_agent,1,1,1,1
+access_it_asset_ticket_manager,it_asset.ticket,model_it_asset_ticket,it_asset.group_it_ticket_manager,1,1,1,1
+access_it_asset_ticket_category_user,it_asset.ticket.category,model_it_asset_ticket_category,it_asset.group_it_ticket_user,1,0,0,0
+access_it_asset_ticket_category_agent,it_asset.ticket.category,model_it_asset_ticket_category,it_asset.group_it_ticket_agent,1,0,0,0
+access_it_asset_ticket_category_manager,it_asset.ticket.category,model_it_asset_ticket_category,it_asset.group_it_ticket_manager,1,1,1,1
+access_it_asset_ticket_sla_user,it_asset.ticket.sla,model_it_asset_ticket_sla,it_asset.group_it_ticket_user,1,0,0,0
+access_it_asset_ticket_sla_agent,it_asset.ticket.sla,model_it_asset_ticket_sla,it_asset.group_it_ticket_agent,1,0,0,0
+access_it_asset_ticket_sla_manager,it_asset.ticket.sla,model_it_asset_ticket_sla,it_asset.group_it_ticket_manager,1,1,1,1

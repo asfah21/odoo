@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_it_ticket_sla_list" model="ir.ui.view">
+        <field name="name">it.ticket.sla.list</field>
+        <field name="model">it_asset.ticket.sla</field>
+        <field name="arch" type="xml">
+            <list string="SLA Policies">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="priority" widget="badge"
+                       decoration-danger="priority == 'urgent'"
+                       decoration-warning="priority == 'high'"
+                       decoration-info="priority == 'medium'"
+                       decoration-muted="priority == 'low'"/>
+                <field name="category_id"/>
+                <field name="response_hours"/>
+                <field name="resolution_hours"/>
+                <field name="calendar_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_it_ticket_sla_form" model="ir.ui.view">
+        <field name="name">it.ticket.sla.form</field>
+        <field name="model">it_asset.ticket.sla</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="SLA policy name..."/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="priority"/>
+                            <field name="category_id"/>
+                            <field name="sequence"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="response_hours"/>
+                            <field name="resolution_hours"/>
+                            <field name="warning_hours"/>
+                            <field name="calendar_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert">
+                        Deadlines are computed from the ticket creation time using working hours.
+                        Leave the working hours empty to use the company calendar.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_it_ticket_sla" model="ir.actions.act_window">
+        <field name="name">SLA Policies</field>
+        <field name="res_model">it_asset.ticket.sla</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create an SLA policy.</p>
+        </field>
+    </record>
+
+    <menuitem id="it_asset_menu_ticket_sla"
+              name="SLA Policies"
+              parent="it_asset_menu_ticket_config"
+              action="action_it_ticket_sla"
+              sequence="20"
+              groups="it_asset.group_it_ticket_manager"/>
+</odoo>
