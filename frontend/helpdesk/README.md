@@ -52,13 +52,38 @@ Jika suatu saat ingin ditempatkan di root domain:
 BASE_PATH= npm run build
 ```
 
-## Production: https://odoo.db-ku.com/ui/ticket
+## Production tanpa Nginx (Cloudflare Tunnel → Odoo)
+
+Ini mode yang dipakai jika domain langsung diarahkan ke Odoo lewat
+Cloudflare Tunnel.
 
 Build:
 
 ```bash
 npm run build
 ```
+
+Copy hasil build ke static module Odoo:
+
+```bash
+sudo mkdir -p /opt/odoo/addons/it_asset_ticketing_portal/static/helpdesk
+sudo rsync -a --delete /opt/odoo/frontend/helpdesk/build/ \
+  /opt/odoo/addons/it_asset_ticketing_portal/static/helpdesk/
+sudo chmod -R a+rX /opt/odoo/addons/it_asset_ticketing_portal/static/helpdesk
+```
+
+Lalu restart Odoo:
+
+```bash
+docker compose restart odoo
+```
+
+Tidak perlu mengubah Cloudflare Tunnel, karena semuanya tetap di port 8069:
+
+- Frontend: `https://odoo.db-ku.com/ui/ticket`
+- API: `https://odoo.db-ku.com/ui/api/helpdesk`
+
+## Alternatif: Production dengan Nginx
 
 Deploy isi `build/` ke:
 

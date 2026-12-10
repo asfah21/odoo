@@ -3,7 +3,8 @@
 Public JSON API for the IT helpdesk ticket form.
 
 The frontend lives in `frontend/helpdesk` and is intentionally not rendered
-through Odoo Website templates.
+through Odoo Website templates. Odoo serves the prebuilt SvelteKit files from
+`static/helpdesk` at `/ui/ticket`; a separate Nginx is optional.
 
 ## Install
 
