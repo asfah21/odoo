@@ -46,7 +46,10 @@ class ITAssetTicketingPortalController(http.Controller):
 
     def _param(self, key, default=None):
         value = request.env['ir.config_parameter'].sudo().get_param(key)
-        return value if value not in (None, '') else default
+        # get_param() returns False when the key does not exist.
+        if value in (None, '', False):
+            return default
+        return value
 
     def _text(self, value, max_length=None):
         if value is None:
@@ -55,6 +58,10 @@ class ITAssetTicketingPortalController(http.Controller):
         return text[:max_length] if max_length else text
 
     def _client_ip(self):
+        # Cloudflare Tunnel provides the real client IP here.
+        cf_ip = request.httprequest.headers.get('CF-Connecting-IP', '')
+        if cf_ip:
+            return cf_ip.strip()[:64]
         forwarded = request.httprequest.headers.get('X-Forwarded-For', '')
         if forwarded:
             return forwarded.split(',')[0].strip()[:64]
