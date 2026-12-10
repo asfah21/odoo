@@ -1,3 +1,4 @@
+from . import asset_security_mixin
 from . import asset_category
 from . import asset
 from . import asset_assignment

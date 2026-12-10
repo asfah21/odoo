@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================
+         IT Asset groups
+         - User    : read master data, submit and follow own requests
+         - Officer : manage assets, handovers, approvals and stock
+         - Manager : delete/configure records
+         ============================================================ -->
+    <record id="group_it_asset_user" model="res.groups">
+        <field name="name">IT Asset / User</field>
+    </record>
+    <record id="group_it_asset_officer" model="res.groups">
+        <field name="name">IT Asset / Officer</field>
+        <field name="implied_ids" eval="[(4, ref('group_it_asset_user'))]"/>
+    </record>
+    <record id="group_it_asset_manager" model="res.groups">
+        <field name="name">IT Asset / Manager</field>
+        <field name="implied_ids" eval="[(4, ref('group_it_asset_officer'))]"/>
+    </record>
+
+    <!-- Every internal user can read the asset directory and submit
+         requests; write access is controlled per model below. -->
+    <record id="base.group_user" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_it_asset_user'))]"/>
+    </record>
+    <record id="base.group_system" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_it_asset_manager'))]"/>
+    </record>
+
+    <!-- ============================================================
+         Record rules: requests and reports
+         Users see/create their own; officers see everything.
+         ============================================================ -->
+    <record id="rule_it_asset_request_own_read" model="ir.rule">
+        <field name="name">Asset request: own read</field>
+        <field name="model_id" ref="model_it_asset_request"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_request_own_create" model="ir.rule">
+        <field name="name">Asset request: own create</field>
+        <field name="model_id" ref="model_it_asset_request"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="0"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_request_own_write" model="ir.rule">
+        <field name="name">Asset request: own draft write</field>
+        <field name="model_id" ref="model_it_asset_request"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id), ('state', '=', 'draft')]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="0"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_request_officer_all" model="ir.rule">
+        <field name="name">Asset request: all (officers)</field>
+        <field name="model_id" ref="model_it_asset_request"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_officer'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="1"/>
+    </record>
+
+    <record id="rule_it_asset_account_request_own_read" model="ir.rule">
+        <field name="name">Account request: own read</field>
+        <field name="model_id" ref="model_it_asset_account_request"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_account_request_own_create" model="ir.rule">
+        <field name="name">Account request: own create</field>
+        <field name="model_id" ref="model_it_asset_account_request"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="0"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_account_request_own_write" model="ir.rule">
+        <field name="name">Account request: own draft write</field>
+        <field name="model_id" ref="model_it_asset_account_request"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id), ('state', '=', 'draft')]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="0"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_account_request_officer_all" model="ir.rule">
+        <field name="name">Account request: all (officers)</field>
+        <field name="model_id" ref="model_it_asset_account_request"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_officer'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="1"/>
+    </record>
+
+    <record id="rule_it_asset_material_request_own_read" model="ir.rule">
+        <field name="name">Material request: own read</field>
+        <field name="model_id" ref="model_it_asset_material_request"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_material_request_own_create" model="ir.rule">
+        <field name="name">Material request: own create</field>
+        <field name="model_id" ref="model_it_asset_material_request"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="0"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_material_request_own_write" model="ir.rule">
+        <field name="name">Material request: own draft write</field>
+        <field name="model_id" ref="model_it_asset_material_request"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id), ('state', '=', 'draft')]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="0"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_material_request_officer_all" model="ir.rule">
+        <field name="name">Material request: all (officers)</field>
+        <field name="model_id" ref="model_it_asset_material_request"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_officer'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="1"/>
+    </record>
+
+    <record id="rule_it_asset_material_line_own_read" model="ir.rule">
+        <field name="name">Material request line: own read</field>
+        <field name="model_id" ref="model_it_asset_material_request_line"/>
+        <field name="domain_force">[('request_id.employee_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_material_line_own_create" model="ir.rule">
+        <field name="name">Material request line: own create</field>
+        <field name="model_id" ref="model_it_asset_material_request_line"/>
+        <field name="domain_force">[('request_id.employee_id.user_id', '=', user.id), ('request_id.state', '=', 'draft')]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="0"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_material_line_own_write" model="ir.rule">
+        <field name="name">Material request line: own draft write</field>
+        <field name="model_id" ref="model_it_asset_material_request_line"/>
+        <field name="domain_force">[('request_id.employee_id.user_id', '=', user.id), ('request_id.state', '=', 'draft')]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="0"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_material_line_officer_all" model="ir.rule">
+        <field name="name">Material request line: all (officers)</field>
+        <field name="model_id" ref="model_it_asset_material_request_line"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_officer'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="1"/>
+    </record>
+
+    <record id="rule_it_asset_damage_own_read" model="ir.rule">
+        <field name="name">Damage report: own read</field>
+        <field name="model_id" ref="model_it_asset_damage_report"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_damage_own_create" model="ir.rule">
+        <field name="name">Damage report: own create</field>
+        <field name="model_id" ref="model_it_asset_damage_report"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="0"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_damage_own_write" model="ir.rule">
+        <field name="name">Damage report: own draft write</field>
+        <field name="model_id" ref="model_it_asset_damage_report"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id), ('state', '=', 'draft')]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="0"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_damage_officer_all" model="ir.rule">
+        <field name="name">Damage report: all (officers)</field>
+        <field name="model_id" ref="model_it_asset_damage_report"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_officer'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="1"/>
+    </record>
+
+    <!-- ============================================================
+         Record rules: handovers
+         Users only see handovers where they are sender/receiver.
+         ============================================================ -->
+    <record id="rule_it_asset_handover_own_read" model="ir.rule">
+        <field name="name">Asset handover: own read</field>
+        <field name="model_id" ref="model_it_asset_handover"/>
+        <field name="domain_force">['|', ('sender_id.user_id', '=', user.id), ('receiver_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_handover_officer_all" model="ir.rule">
+        <field name="name">Asset handover: all (officers)</field>
+        <field name="model_id" ref="model_it_asset_handover"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_officer'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="1"/>
+    </record>
+
+    <record id="rule_it_asset_handover_accessory_own_read" model="ir.rule">
+        <field name="name">Handover accessory: own read</field>
+        <field name="model_id" ref="model_it_asset_handover_accessory"/>
+        <field name="domain_force">['|', ('handover_id.sender_id.user_id', '=', user.id), ('handover_id.receiver_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_handover_accessory_officer_all" model="ir.rule">
+        <field name="name">Handover accessory: all (officers)</field>
+        <field name="model_id" ref="model_it_asset_handover_accessory"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_officer'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="1"/>
+    </record>
+
+    <record id="rule_it_asset_item_handover_own_read" model="ir.rule">
+        <field name="name">Item handover: own read</field>
+        <field name="model_id" ref="model_it_asset_item_handover"/>
+        <field name="domain_force">['|', ('sender_id.user_id', '=', user.id), ('receiver_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_item_handover_officer_all" model="ir.rule">
+        <field name="name">Item handover: all (officers)</field>
+        <field name="model_id" ref="model_it_asset_item_handover"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_officer'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="1"/>
+    </record>
+
+    <record id="rule_it_asset_item_handover_line_own_read" model="ir.rule">
+        <field name="name">Item handover line: own read</field>
+        <field name="model_id" ref="model_it_asset_item_handover_line"/>
+        <field name="domain_force">['|', ('handover_id.sender_id.user_id', '=', user.id), ('handover_id.receiver_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_user'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_it_asset_item_handover_line_officer_all" model="ir.rule">
+        <field name="name">Item handover line: all (officers)</field>
+        <field name="model_id" ref="model_it_asset_item_handover_line"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_it_asset_officer'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="1"/>
+    </record>
+</odoo>

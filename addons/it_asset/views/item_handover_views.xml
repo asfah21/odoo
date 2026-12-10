@@ -24,11 +24,10 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-                    <button name="action_sign" string="Sign &amp; Confirm" type="object" class="oe_highlight" 
-                            invisible="state != 'draft'" 
+                    <button name="action_sign" string="Sign &amp; Confirm" type="object" class="oe_highlight"
+                            groups="it_asset.group_it_asset_officer"
+                            invisible="state != 'draft'"
                             confirm="This will process all items (reduce stock for consumables, assign assets). Continue?"/>
-                    <button name="action_reset_to_draft" string="Reset to Draft" type="object" 
-                            invisible="state != 'signed'"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,signed"/>
                 </header>
                 <sheet>

@@ -1,10 +1,11 @@
 from odoo import models, fields, api, _
+from odoo.exceptions import AccessError, UserError
 
 
 class ITAssetMaterialRequest(models.Model):
     _name = 'it_asset.material_request'
     _description = 'Material Request'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['mail.thread', 'mail.activity.mixin', 'it_asset.security.mixin']
     _order = 'create_date desc'
 
     name = fields.Char(string='Reference', required=True, copy=False, readonly=True, default=lambda self: _('New'))
@@ -36,21 +37,78 @@ class ITAssetMaterialRequest(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            if not self.env.su and not self._is_asset_officer():
+                if vals.get('state') not in (None, False, 'draft'):
+                    raise AccessError(_(
+                        "Only IT Asset Officers can create a request in this state."
+                    ))
+                if any(vals.get(field) for field in (
+                    'checked_by_id', 'verified_by_id', 'known_by_id',
+                    'approved_by_id',
+                )):
+                    raise AccessError(_(
+                        "Only IT Asset Officers can set approval fields."
+                    ))
             if vals.get('name', _('New')) == _('New'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('it_asset.material_request') or _('New')
         return super().create(vals_list)
 
+    def write(self, vals):
+        if not self.env.su and not self._is_asset_officer():
+            if 'employee_id' in vals:
+                for record in self:
+                    if vals.get('employee_id') != record.employee_id.id:
+                        raise AccessError(_(
+                            "Only IT Asset Officers can change the requester."
+                        ))
+            if any(vals.get(field) for field in (
+                'checked_by_id', 'verified_by_id', 'known_by_id',
+                'approved_by_id',
+            )):
+                raise AccessError(_(
+                    "Only IT Asset Officers can set approval fields."
+                ))
+            if 'state' in vals:
+                for record in self:
+                    if vals.get('state') == record.state:
+                        continue
+                    if not (
+                        record.state == 'draft'
+                        and vals.get('state') == 'submitted'
+                        and record.employee_id.user_id == self.env.user
+                    ):
+                        raise AccessError(_(
+                            "Only IT Asset Officers can change the request status."
+                        ))
+        return super().write(vals)
+
     def action_submit(self):
+        for record in self:
+            if record.state != 'draft':
+                raise UserError(_("Only draft requests can be submitted."))
         self.write({'state': 'submitted'})
 
     def action_approve(self):
+        self._check_asset_officer()
+        for record in self:
+            if record.state != 'submitted':
+                raise UserError(_("Only submitted requests can be approved."))
         self.write({'state': 'approved'})
 
     def action_reject(self):
+        self._check_asset_officer()
+        for record in self:
+            if record.state not in ('submitted', 'approved'):
+                raise UserError(_("Only submitted or approved requests can be rejected."))
         self.write({'state': 'rejected'})
 
     def action_fulfill(self):
         self.ensure_one()
+        self._check_asset_officer()
+        if self.state not in ('approved', 'partially_fulfilled'):
+            raise UserError(_(
+                "Only approved or partially fulfilled requests can be fulfilled."
+            ))
         wizard_lines = []
         for line in self.line_ids:
             remaining = max(0.0, line.quantity - line.qty_fulfilled)
@@ -82,6 +140,8 @@ class ITAssetMaterialRequest(models.Model):
 
     def _check_fulfillment_status(self):
         for rec in self:
+            if rec.state not in ('approved', 'partially_fulfilled', 'fulfilled'):
+                continue
             if not rec.line_ids:
                 continue
             total_qty = sum(rec.line_ids.mapped('quantity'))
@@ -118,6 +178,47 @@ class ITAssetMaterialRequestLine(models.Model):
     purpose = fields.Char(string='Untuk Kebutuhan')
     reason = fields.Char(string='Keterangan')
     notes = fields.Text(string='Notes')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if not self.env.su and not self.env.user.has_group(
+            'it_asset.group_it_asset_officer'
+        ):
+            for vals in vals_list:
+                if vals.get('qty_fulfilled') not in (None, 0, 0.0, False):
+                    raise AccessError(_(
+                        "Only IT Asset Officers can set fulfilled quantities."
+                    ))
+                if vals.get('fulfillment_status') not in (
+                    None, False, 'pending',
+                ):
+                    raise AccessError(_(
+                        "Only IT Asset Officers can change fulfillment fields."
+                    ))
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if not self.env.su and not self.env.user.has_group(
+            'it_asset.group_it_asset_officer'
+        ):
+            if 'request_id' in vals:
+                for record in self:
+                    if vals.get('request_id') != record.request_id.id:
+                        raise AccessError(_(
+                            "Only IT Asset Officers can move a line to "
+                            "another request."
+                        ))
+            for field in (
+                'qty_fulfilled', 'qty_remaining', 'fulfillment_status',
+            ):
+                if field in vals:
+                    for record in self:
+                        if vals[field] != record[field]:
+                            raise AccessError(_(
+                                "Only IT Asset Officers can change "
+                                "fulfillment fields."
+                            ))
+        return super().write(vals)
 
     @api.depends('quantity', 'qty_fulfilled')
     def _compute_qty_fulfillment(self):

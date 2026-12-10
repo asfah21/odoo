@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.osv import expression
 from odoo.tools import html2plaintext
 
@@ -211,6 +211,14 @@ class ITAssetTicket(models.Model):
     # ------------------------------------------------------------
     @api.model_create_multi
     def create(self, vals_list):
+        if not self.env.su and not self._is_agent():
+            for vals in vals_list:
+                if vals.get('assigned_to_id') or vals.get('state') not in (
+                    None, False, 'new',
+                ):
+                    raise AccessError(_(
+                        "Only IT ticket agents can assign a ticket or set its workflow state."
+                    ))
         for vals in vals_list:
             if not vals.get('name') or vals.get('name') == _('New'):
                 vals['name'] = self._generate_ticket_name()
@@ -235,8 +243,51 @@ class ITAssetTicket(models.Model):
         return records
 
     def write(self, vals):
-        if self.env.context.get('skip_ticket_workflow'):
+        if self.env.context.get('skip_ticket_workflow') and self.env.su:
             return super().write(vals)
+
+        if not self.env.su and not self._is_agent():
+            if 'reported_by_id' in vals:
+                for ticket in self:
+                    if vals.get('reported_by_id') != ticket.reported_by_id.id:
+                        raise AccessError(_(
+                            "Only IT ticket agents can change the reporter."
+                        ))
+            if 'state' in vals:
+                for ticket in self:
+                    if vals.get('state') != ticket.state:
+                        raise AccessError(_(
+                            "Only IT ticket agents can change the ticket status."
+                        ))
+            if 'assigned_to_id' in vals:
+                for ticket in self:
+                    new_assignee = vals.get('assigned_to_id') or False
+                    if new_assignee != ticket.assigned_to_id.id:
+                        raise AccessError(_(
+                            "Only IT ticket agents can assign a ticket."
+                        ))
+            agent_only = {
+                'assigned_date',
+                'first_response_date', 'resolved_date', 'resolved_by_id',
+                'closed_date', 'sla_id', 'response_deadline',
+                'resolution_deadline', 'sla_paused_at', 'pending_reason',
+                'response_breach_notified', 'resolution_breach_notified',
+                'reopen_count', 'company_id',
+            }
+            for field in agent_only:
+                if field not in vals:
+                    continue
+                for ticket in self:
+                    current = ticket[field]
+                    if hasattr(current, 'id') and not isinstance(current, int):
+                        current = current.id or False
+                    new_value = vals[field]
+                    if hasattr(new_value, 'id') and not isinstance(new_value, int):
+                        new_value = new_value.id or False
+                    if (new_value or False) != (current or False):
+                        raise AccessError(_(
+                            "Only IT ticket agents can change workflow fields."
+                        ))
 
         old_data = {
             ticket.id: {
@@ -304,7 +355,7 @@ class ITAssetTicket(models.Model):
                     updates['resolution_deadline'] = False
 
             if updates:
-                ticket.with_context(skip_ticket_workflow=True).write(updates)
+                ticket.sudo().with_context(skip_ticket_workflow=True).write(updates)
 
         # Recompute SLA only while the ticket has not received its first response.
         if 'priority' in vals or 'category_id' in vals:
@@ -371,7 +422,7 @@ class ITAssetTicket(models.Model):
             sla = ticket._find_sla()
             ticket_start = start_dt or ticket.create_date or fields.Datetime.now()
             if not sla:
-                ticket.with_context(skip_ticket_workflow=True).write({
+                ticket.sudo().with_context(skip_ticket_workflow=True).write({
                     'sla_id': False,
                     'response_deadline': False,
                     'resolution_deadline': False,
@@ -380,7 +431,7 @@ class ITAssetTicket(models.Model):
                 continue
             if ticket.company_id:
                 sla = sla.with_company(ticket.company_id)
-            ticket.with_context(skip_ticket_workflow=True).write({
+            ticket.sudo().with_context(skip_ticket_workflow=True).write({
                 'sla_id': sla.id,
                 'response_deadline': sla._add_working_hours(ticket_start, sla.response_hours),
                 'resolution_deadline': sla._add_working_hours(ticket_start, sla.resolution_hours),
@@ -523,7 +574,17 @@ class ITAssetTicket(models.Model):
     # ------------------------------------------------------------
     # Workflow actions
     # ------------------------------------------------------------
+    def _is_agent(self):
+        return self.env.user.has_group('it_asset.group_it_ticket_agent')
+
+    def _check_agent(self):
+        if not self._is_agent():
+            raise AccessError(_(
+                "Only IT ticket agents can perform this action."
+            ))
+
     def action_assign_to_me(self):
+        self._check_agent()
         employee = self.env.user.employee_id
         if not employee:
             raise UserError(_("Your user account is not linked to an employee record."))
@@ -536,6 +597,7 @@ class ITAssetTicket(models.Model):
         })
 
     def action_start(self):
+        self._check_agent()
         for ticket in self:
             if ticket.state != 'assigned':
                 raise UserError(_("Only assigned tickets can be started."))
@@ -544,12 +606,14 @@ class ITAssetTicket(models.Model):
         self.write({'state': 'in_progress'})
 
     def action_set_pending(self):
+        self._check_agent()
         for ticket in self:
             if ticket.state != 'in_progress':
                 raise UserError(_("Only tickets in progress can be set to pending."))
         self.write({'state': 'pending'})
 
     def action_resume(self):
+        self._check_agent()
         for ticket in self:
             if ticket.state != 'pending':
                 raise UserError(_("Only pending tickets can be resumed."))
@@ -558,6 +622,7 @@ class ITAssetTicket(models.Model):
         self.write({'state': 'in_progress'})
 
     def action_resolve(self):
+        self._check_agent()
         for ticket in self:
             if ticket.state not in ('in_progress', 'pending'):
                 raise UserError(_("Only tickets in progress or pending can be resolved."))
@@ -569,6 +634,7 @@ class ITAssetTicket(models.Model):
         })
 
     def action_close(self):
+        self._check_agent()
         for ticket in self:
             if ticket.state != 'resolved':
                 raise UserError(_("Only resolved tickets can be closed."))
@@ -578,15 +644,17 @@ class ITAssetTicket(models.Model):
         for ticket in self:
             if ticket.state not in ('resolved', 'closed'):
                 raise UserError(_("Only resolved or closed tickets can be reopened."))
-        self.write({
-            'state': 'in_progress' if all(ticket.assigned_to_id for ticket in self) else 'new',
-        })
+        for ticket in self:
+            new_state = 'in_progress' if ticket.assigned_to_id else 'new'
+            ticket.sudo().write({'state': new_state})
 
     def action_cancel(self):
         for ticket in self:
             if ticket.state in ('resolved', 'closed', 'cancelled'):
                 raise UserError(_("This ticket can no longer be cancelled."))
-        self.write({'state': 'cancelled'})
+        # Requesters may cancel their own ticket; sudo() bypasses the
+        # agent-only workflow field guard after the record rule/state check.
+        self.sudo().write({'state': 'cancelled'})
 
     def action_create_damage_report(self):
         self.ensure_one()
@@ -642,7 +710,7 @@ class ITAssetTicket(models.Model):
                 summary=_('SLA response breached: %s', ticket.name),
                 note=_('The first response deadline for this ticket has been exceeded.'),
             )
-            ticket.with_context(skip_ticket_workflow=True).write({
+            ticket.sudo().with_context(skip_ticket_workflow=True).write({
                 'response_breach_notified': True,
             })
 
@@ -662,7 +730,7 @@ class ITAssetTicket(models.Model):
                 summary=_('SLA resolution breached: %s', ticket.name),
                 note=_('The resolution deadline for this ticket has been exceeded.'),
             )
-            ticket.with_context(skip_ticket_workflow=True).write({
+            ticket.sudo().with_context(skip_ticket_workflow=True).write({
                 'resolution_breach_notified': True,
             })
 

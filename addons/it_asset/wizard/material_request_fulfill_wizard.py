@@ -1,4 +1,4 @@
-from markupsafe import Markup
+from markupsafe import Markup, escape as html_escape
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
 
@@ -45,10 +45,14 @@ class ITAssetMaterialRequestFulfillWizard(models.TransientModel):
     def action_confirm(self):
         self.ensure_one()
         request = self.request_id
+        request._check_asset_officer()
+        if request.state not in ('approved', 'partially_fulfilled'):
+            raise UserError(_(
+                "Only approved or partially fulfilled requests can be fulfilled."
+            ))
         if not self.line_ids:
             raise UserError(_("No items to fulfill."))
 
-        fulfilled_details = []
         has_any_fulfillment = False
 
         for wizard_line in self.line_ids:
@@ -67,11 +71,6 @@ class ITAssetMaterialRequestFulfillWizard(models.TransientModel):
                 has_any_fulfillment = True
                 if orig_line:
                     orig_line.qty_fulfilled += wizard_line.qty_to_fulfill
-                uom_name = (orig_line and orig_line.uom) or wizard_line.uom or ""
-                uom_str = f" {uom_name}" if uom_name else ""
-                fulfilled_details.append(
-                    f"<li><b>{item_name}</b>: {wizard_line.qty_to_fulfill:g}{uom_str}</li>"
-                )
 
         if not has_any_fulfillment:
             raise UserError(_("Please specify a fulfillment quantity greater than 0 for at least one item."))
@@ -83,15 +82,23 @@ class ITAssetMaterialRequestFulfillWizard(models.TransientModel):
         state_label = dict(request._fields['state'].selection).get(request.state, request.state)
         items_html = Markup("").join([
             Markup("<li><b>%s</b>: %s%s</li>") % (
-                (w_line.line_id and w_line.line_id.name) or w_line.name or _("Item"),
+                html_escape(
+                    (w_line.line_id and w_line.line_id.name)
+                    or w_line.name or _("Item")
+                ),
                 f"{w_line.qty_to_fulfill:g}",
-                f" {w_line.line_id.uom or w_line.uom or ''}" if (w_line.line_id and w_line.line_id.uom) or w_line.uom else ""
+                html_escape((
+                    f" {w_line.line_id.uom}"
+                    if w_line.line_id and w_line.line_id.uom
+                    else f" {w_line.uom}" if w_line.uom else ""
+                )),
             )
             for w_line in self.line_ids if w_line.qty_to_fulfill > 0
         ])
         body = Markup(
-            "<p><b>Items Fulfilled:</b></p><ul>%s</ul><p>Document status updated to: <b>%s</b></p>"
-        ) % (items_html, state_label)
+            "<p><b>Items Fulfilled:</b></p><ul>%s</ul>"
+            "<p>Document status updated to: <b>%s</b></p>"
+        ) % (items_html, html_escape(state_label))
         request.message_post(
             body=body,
             message_type='comment',

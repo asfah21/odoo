@@ -75,10 +75,33 @@ class ITAsset(models.Model):
     asset_display_name = fields.Char(string='Display Name', compute='_compute_asset_display_name', store=True)
 
     def _compute_form_counts(self):
+        # New records carry a NewId; querying with it would produce an
+        # invalid SQL domain.  They simply have no related history yet.
+        asset_ids = self.filtered(lambda record: record._origin).ids
+        if asset_ids:
+            damage_counts = {
+                asset.id: count
+                for asset, count in self.env['it_asset.damage_report']._read_group(
+                    [('asset_id', 'in', asset_ids)], ['asset_id'], ['__count'])
+            }
+            handover_counts = {
+                asset.id: count
+                for asset, count in self.env['it_asset.handover']._read_group(
+                    [('asset_id', 'in', asset_ids)], ['asset_id'], ['__count'])
+            }
+            assignment_counts = {
+                asset.id: count
+                for asset, count in self.env['it_asset.assignment']._read_group(
+                    [('asset_id', 'in', asset_ids)], ['asset_id'], ['__count'])
+            }
+        else:
+            damage_counts = {}
+            handover_counts = {}
+            assignment_counts = {}
         for record in self:
-            record.damage_report_count = self.env['it_asset.damage_report'].search_count([('asset_id', '=', record.id)])
-            record.handover_count = self.env['it_asset.handover'].search_count([('asset_id', '=', record.id)])
-            record.assignment_count = len(record.assignment_ids)
+            record.damage_report_count = damage_counts.get(record.id, 0)
+            record.handover_count = handover_counts.get(record.id, 0)
+            record.assignment_count = assignment_counts.get(record.id, 0)
 
     def action_view_damage_reports(self):
         return {
@@ -115,10 +138,11 @@ class ITAsset(models.Model):
         ('unique_asset_tag', 'unique(asset_tag)', 'Asset Tag must be unique!')
     ]
 
-    @api.depends('category_id')
+    @api.depends('category_id', 'category_id.name')
     def _compute_is_printer(self):
         for record in self:
-            record.is_printer = record.category_id and 'printer' in record.category_id.name.lower()
+            category_name = (record.category_id.name or '').lower()
+            record.is_printer = 'printer' in category_name
 
     @api.depends('name', 'asset_tag', 'lot_id')
     def _compute_asset_display_name(self):
@@ -149,8 +173,17 @@ class ITAsset(models.Model):
         args = args or []
         domain = list(args)
         if name:
-            # Search by name, asset_tag, or serial number (lot_id.name)
-            domain = ['|', '|', ('name', operator, name), ('asset_tag', operator, name), ('lot_id.name', operator, name)]
+            # Search by name, asset_tag, or serial number (lot_id.name).
+            # Keep the caller domain (e.g. unit asset_ids filters) instead of
+            # replacing it; otherwise a many2one search can select an asset
+            # outside the intended domain.
+            name_domain = [
+                '|', '|',
+                ('name', operator, name),
+                ('asset_tag', operator, name),
+                ('lot_id.name', operator, name),
+            ]
+            domain = name_domain + domain
         # Pass empty name to super() so it doesn't add duplicate name search,
         # since we already included name in our domain above
         return super(ITAsset, self).name_search(name='', args=domain, operator=operator, limit=limit)
@@ -181,40 +214,71 @@ class ITAsset(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        # Check the ACL before any stock probing so a read-only user cannot
+        # use the preflight error messages to inspect IT stock.
+        self.check_access('create')
+        skip_sync = bool(
+            self.env.context.get('skip_stock_move') and self.env.su
+        )
         for vals in vals_list:
+            # An asset has a single owner type.  The form already clears the
+            # other owner through usage_type onchange; enforce the same rule
+            # for direct RPC writes.
+            if vals.get('employee_id'):
+                vals['unit_id'] = False
+            elif vals.get('unit_id'):
+                vals['employee_id'] = False
+            product = self.env['product.product']
             if vals.get('product_id'):
                 product = self.env['product.product'].browse(vals['product_id'])
-                if product.type in ['product', 'storable']:
+            stockable = bool(product and product.is_storable)
+            if vals.get('employee_id') or vals.get('unit_id'):
+                vals['state'] = 'in_use'
+                vals['is_stock_synced'] = stockable
 
-                    if vals.get('employee_id') or vals.get('unit_id'):
-                        vals['state'] = 'in_use'
-                        vals['is_stock_synced'] = True
-                    
-                    # Pre-flight check (No manual locking)
-                    if vals.get('state', 'available') not in ('retired', 'maintenance'):
-                        self._preflight_stock_check(product, vals.get('lot_id'))
+            # Pre-flight check (No manual locking).  In Odoo 18 physical
+            # products are type 'consu' with is_storable=True; type values
+            # 'product'/'storable' no longer exist.
+            if stockable and vals.get('state', 'available') not in (
+                'retired', 'maintenance',
+            ):
+                self._preflight_stock_check(product, vals.get('lot_id'))
 
         records = super(ITAsset, self).create(vals_list)
 
-        if not self.env.context.get('skip_stock_move'):
+        if not skip_sync:
             for record in records:
                 if record.employee_id:
-                    record._trigger_stock_assignment(record.employee_id)
+                    if record._is_stockable():
+                        record._trigger_stock_assignment(record.employee_id)
                     record._create_handover_log(record.employee_id.id)
                 elif record.unit_id:
-                    record._trigger_stock_assignment(record.unit_id)
+                    if record._is_stockable():
+                        record._trigger_stock_assignment(record.unit_id)
         
         return records
 
     def write(self, vals):
+        # Check access before preflight/stock operations.  Odoo would check
+        # this inside super().write(), but by then the preflight would already
+        # have revealed whether a product/lot exists in IT stock.
+        self.check_access('write')
+        skip_sync = bool(
+            self.env.context.get('skip_stock_move') and self.env.su
+        )
+        bypass_damage = bool(
+            self.env.context.get('from_damage_report') and self.env.su
+        )
+
         # 1. Enforce Retired Read-Only Policy
         if any(r.state == 'retired' for r in self) and 'state' not in vals:
              raise UserError(_("Retired assets are read-only. Reactivate the asset to make changes."))
 
         # 2. Prevent manual selection of 'maintenance' (Out of Service) and 'broken'
         #    These can only be set automatically via Damage Report confirmation.
-        #    Damage Report sets a context key 'from_damage_report' to bypass this restriction.
-        if not self.env.context.get('from_damage_report'):
+        #    The internal damage-report flow runs with sudo() and sets
+        #    'from_damage_report', so a regular RPC caller cannot forge it.
+        if not bypass_damage:
             if vals.get('state') == 'maintenance':
                 raise UserError(_("Status 'Out of Service' cannot be selected manually. It is automatically set via Damage Report."))
             if vals.get('condition') == 'broken':
@@ -224,7 +288,12 @@ class ITAsset(models.Model):
         if vals.get('condition') == 'broken':
             vals['state'] = 'maintenance'
 
-        # 4. Usage Type Logic
+        # 4. Usage Type Logic.  Keep the two owner types mutually exclusive
+        # even when the write comes from RPC rather than the form onchange.
+        if vals.get('employee_id'):
+            vals['unit_id'] = False
+        elif vals.get('unit_id'):
+            vals['employee_id'] = False
         if 'employee_id' in vals or 'unit_id' in vals:
             if vals.get('employee_id') or vals.get('unit_id'):
                 vals['state'] = 'in_use'
@@ -233,59 +302,134 @@ class ITAsset(models.Model):
                  vals['state'] = 'available'
                  vals['is_stock_synced'] = False
 
-        if not self.env.context.get('skip_stock_move'):
-            if any(k in vals for k in ['product_id', 'lot_id', 'state']):
-                for record in self:
-                    p_id = vals.get('product_id', record.product_id.id)
-                    l_id = vals.get('lot_id', record.lot_id.id)
-                    st = vals.get('state', record.state)
-                    product = self.env['product.product'].browse(p_id)
-                    
-                    if product.type in ['product', 'storable'] and st not in ['retired', 'maintenance']:
-                        self._preflight_stock_check(product, l_id)
+        # Capture the previous owner before writing.  The asset can have an
+        # employee owner, a unit owner, or both, and switching between them is
+        # not a stock movement when the asset is already in service.
+        old_data = {
+            record.id: {
+                'emp': record.employee_id.id,
+                'unit': record.unit_id.id,
+            }
+            for record in self
+        }
 
-        old_data = {r.id: {'emp': r.employee_id.id, 'unit': r.unit_id.id} for r in self}
+        if not skip_sync:
+            # Preflight only when the asset really enters service from IT
+            # stock, or when its product/lot is changed.  A reassignment
+            # between two owners must not require the asset to be in IT stock.
+            for record in self:
+                old_emp_id = old_data[record.id]['emp']
+                old_unit_id = old_data[record.id]['unit']
+                old_owner = bool(old_emp_id or old_unit_id)
+                want_emp_id = vals.get('employee_id', old_emp_id)
+                want_unit_id = vals.get('unit_id', old_unit_id)
+                assigning_from_stock = (
+                    bool(want_emp_id or want_unit_id) and not old_owner
+                )
+                if not (
+                    'product_id' in vals
+                    or 'lot_id' in vals
+                    or assigning_from_stock
+                ):
+                    continue
+
+                p_id = vals.get('product_id', record.product_id.id)
+                l_id = vals.get('lot_id', record.lot_id.id)
+                st = vals.get('state', record.state)
+                product = self.env['product.product'].browse(p_id)
+                if (
+                    product.is_storable
+                    and st not in ['retired', 'maintenance']
+                ):
+                    self._preflight_stock_check(product, l_id)
+
         res = super(ITAsset, self).write(vals)
 
-        # Connect with Handover and Assignment History
-        # Skip when called from handover/item-handover process (they manage their own records)
-        if not self.env.context.get('skip_stock_move'):
-            if 'employee_id' in vals:
-                for record in self:
-                    new_emp_id = vals.get('employee_id')
-                    old_emp_id = old_data[record.id]['emp']
-                    
-                    if new_emp_id and new_emp_id != old_emp_id:
-                        record._create_handover_log(new_emp_id)
-                    elif not new_emp_id and old_emp_id:
-                        record._close_assignment_log(old_emp_id)
+        # Normalize state/is_stock_synced against the effective owner.  This
+        # matters when the client sends only the field it cleared (for example
+        # unit_id=False on an employee-owned asset) and the other owner is not
+        # present in vals.
+        if 'employee_id' in vals or 'unit_id' in vals:
+            for record in self:
+                if record.state not in ('available', 'in_use'):
+                    continue
+                has_owner = bool(record.employee_id or record.unit_id)
+                desired_state = 'in_use' if has_owner else 'available'
+                desired_sync = has_owner and record._is_stockable()
+                if (
+                    record.state != desired_state
+                    or record.is_stock_synced != desired_sync
+                ):
+                    self.env.cr.execute(
+                        "UPDATE it_asset_asset "
+                        "SET state = %s, is_stock_synced = %s WHERE id = %s",
+                        (desired_state, desired_sync, record.id),
+                    )
+                    record.invalidate_recordset(['state', 'is_stock_synced'])
 
+        # Connect with Handover and Assignment History.
+        # Handover/item-handover flows set skip_stock_move because they manage
+        # their own assignment and stock documents explicitly.
+        if not skip_sync and ('employee_id' in vals or 'unit_id' in vals):
+            for record in self:
+                old_emp_id = old_data[record.id]['emp']
+                old_unit_id = old_data[record.id]['unit']
+                new_emp_id = vals.get('employee_id', record.employee_id.id)
+                new_unit_id = vals.get('unit_id', record.unit_id.id)
+                old_owner = bool(old_emp_id or old_unit_id)
+                new_owner = bool(new_emp_id or new_unit_id)
 
-        if not self.env.context.get('skip_stock_move'):
-            if 'employee_id' in vals or 'unit_id' in vals:
-                for record in self:
-                    new_emp_id = vals.get('employee_id', record.employee_id.id)
-                    new_unit_id = vals.get('unit_id', record.unit_id.id)
-                    old_emp_id = old_data[record.id]['emp']
-                    old_unit_id = old_data[record.id]['unit']
-                    
-                    # Trigger assignment if newly assigned
-                    if (new_emp_id and not old_emp_id) or (new_unit_id and not old_unit_id):
-                        target = record.employee_id if new_emp_id else record.unit_id
+                # A new employee owner always gets a fresh handover and
+                # assignment.  When the employee owner is cleared, close the
+                # old assignment without creating a duplicate one.
+                if new_emp_id and new_emp_id != old_emp_id:
+                    record._create_handover_log(new_emp_id)
+                elif old_emp_id and not new_emp_id:
+                    record._close_active_assignments()
+
+                if not old_owner and new_owner:
+                    if record._is_stockable():
+                        target = (
+                            record.employee_id if new_emp_id
+                            else record.unit_id
+                        )
                         record._trigger_stock_assignment(target)
-                    # Trigger return if unassigned
-                    elif (not new_emp_id and old_emp_id) or (not new_unit_id and old_unit_id):
-                        old_target = self.env['hr.employee'].browse(old_emp_id) if old_emp_id else self.env['it_asset.unit'].browse(old_unit_id)
+                elif old_owner and not new_owner:
+                    if record._is_stockable():
+                        old_target = (
+                            self.env['hr.employee'].browse(old_emp_id)
+                            if old_emp_id
+                            else self.env['it_asset.unit'].browse(old_unit_id)
+                        )
                         record._trigger_stock_return(old_target)
-                        self.env.cr.execute("UPDATE it_asset_asset SET is_stock_synced = FALSE WHERE id = %s", (record.id,))
-                        record.invalidate_recordset(['is_stock_synced'])
+                    self.env.cr.execute(
+                        "UPDATE it_asset_asset SET is_stock_synced = FALSE WHERE id = %s",
+                        (record.id,),
+                    )
+                    record.invalidate_recordset(['is_stock_synced'])
         return res
+
+    def _close_active_assignments(self, return_date=None):
+        """Close every active assignment before recording a new owner."""
+        self.ensure_one()
+        assignments = self.env['it_asset.assignment'].search([
+            ('asset_id', '=', self.id),
+            ('state', '=', 'active'),
+        ])
+        if assignments:
+            assignments.write({
+                'return_date': return_date or fields.Date.context_today(self),
+                'state': 'returned',
+            })
 
     def _create_handover_log(self, emp_id):
         self.ensure_one()
         employee = self.env['hr.employee'].browse(emp_id)
         if not employee:
             return
+
+        # Never leave more than one active assignment for an asset.
+        self._close_active_assignments()
 
         # 1. Create Handover (BAST)
         # Search for current user's employee record
@@ -296,7 +440,7 @@ class ITAsset(models.Model):
                     'asset_id': self.id,
                     'sender_id': sender.id,
                     'receiver_id': employee.id,
-                    'handover_date': fields.Date.today(),
+                    'handover_date': fields.Date.context_today(self),
                     'state': 'draft',
                 })
             except Exception as e:
@@ -308,24 +452,16 @@ class ITAsset(models.Model):
         self.env['it_asset.assignment'].create({
             'asset_id': self.id,
             'employee_id': employee.id,
-            'assignment_date': fields.Date.today(),
+            'assignment_date': fields.Date.context_today(self),
             'state': 'active',
         })
 
-    def _close_assignment_log(self, old_emp_id):
-        self.ensure_one()
-        assignments = self.env['it_asset.assignment'].search([
-            ('asset_id', '=', self.id),
-            ('employee_id', '=', old_emp_id),
-            ('state', '=', 'active')
-        ])
-        if assignments:
-            assignments.write({
-                'return_date': fields.Date.today(),
-                'state': 'returned'
-            })
-
     # --- INTERNAL ENGINE ---
+
+    def _is_stockable(self):
+        """True for Odoo 18 goods with Track Inventory enabled."""
+        self.ensure_one()
+        return bool(self.product_id and self.product_id.is_storable)
 
     def _preflight_stock_check(self, product, lot_id=None):
         """Friendly Pre-flight check before tech-op"""
@@ -348,25 +484,38 @@ class ITAsset(models.Model):
         loc_id = self.env['ir.config_parameter'].sudo().get_param(param_key)
         
         if loc_id:
-            loc = self.env['stock.location'].browse(int(loc_id))
+            loc = self.env['stock.location'].sudo().browse(int(loc_id))
             if loc.exists(): return loc
 
-        wh = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
-        if not wh: wh = self.env['stock.warehouse'].search([], limit=1)
-        if not wh: raise UserError(_("Setup Warehouse first."))
-        
+        stock_location = self.env['stock.location'].sudo()
+        wh = self.env['stock.warehouse'].sudo().search(
+            [('company_id', '=', self.env.company.id)], limit=1
+        )
+        if not wh:
+            wh = self.env['stock.warehouse'].sudo().search([], limit=1)
+        if not wh:
+            raise UserError(_("Setup Warehouse first."))
+
         if type == 'it_source':
-            loc = self.env['stock.location'].search([('name', '=', 'IT'), ('location_id', '=', wh.lot_stock_id.id)], limit=1)
+            loc = stock_location.search([
+                ('name', '=', 'IT'),
+                ('location_id', '=', wh.lot_stock_id.id),
+            ], limit=1)
             if not loc:
-                loc = self.env['stock.location'].create({
-                    'name': 'IT', 'location_id': wh.lot_stock_id.id, 'usage': 'internal', 'company_id': self.env.company.id
+                loc = stock_location.create({
+                    'name': 'IT', 'location_id': wh.lot_stock_id.id,
+                    'usage': 'internal', 'company_id': self.env.company.id,
                 })
         else:
             parent = self._get_it_location('it_source')
-            loc = self.env['stock.location'].search([('name', '=', 'User'), ('location_id', '=', parent.id)], limit=1)
+            loc = stock_location.search([
+                ('name', '=', 'User'),
+                ('location_id', '=', parent.id),
+            ], limit=1)
             if not loc:
-                loc = self.env['stock.location'].create({
-                    'name': 'User', 'location_id': parent.id, 'usage': 'internal', 'company_id': self.env.company.id
+                loc = stock_location.create({
+                    'name': 'User', 'location_id': parent.id,
+                    'usage': 'internal', 'company_id': self.env.company.id,
                 })
         
         self.env['ir.config_parameter'].sudo().set_param(param_key, loc.id)
@@ -374,8 +523,12 @@ class ITAsset(models.Model):
 
     def _create_it_stock_move(self, src, dest, reference):
         """Standard Odoo 18 Internal Transfer Logic with proper error handling"""
-        ptype = self.env['stock.picking.type'].search([('code', '=', 'internal'), ('company_id', '=', self.env.company.id)], limit=1)
-        if not ptype: raise UserError(_("Internal Picking Type missing."))
+        ptype = self.env['stock.picking.type'].sudo().search([
+            ('code', '=', 'internal'),
+            ('company_id', '=', self.env.company.id),
+        ], limit=1)
+        if not ptype:
+            raise UserError(_("Internal Picking Type missing."))
         
         picking = self.env['stock.picking'].sudo().create({
             'picking_type_id': ptype.id,
@@ -396,10 +549,19 @@ class ITAsset(models.Model):
         
         # HERE IS THE REAL ATOMICITY (Relying on Odoo internal engine)
         if picking.state == 'assigned':
-            for line in picking.move_line_ids:
-                if self.lot_id: line.lot_id = self.lot_id.id
-                line.quantity = 1.0
-                line.picked = True
+            move_lines = picking.move_line_ids
+            if not move_lines:
+                picking.action_cancel()
+                picking.unlink()
+                raise UserError(_("STOCK RESERVATION FAILED: No move line was generated."))
+            # An asset is one physical unit. Put the unit on the first
+            # reservation line and clear any extra quant lines to avoid
+            # consuming more than one unit.
+            for index, line in enumerate(move_lines):
+                if self.lot_id:
+                    line.lot_id = self.lot_id.id
+                line.quantity = 1.0 if index == 0 else 0.0
+                line.picked = index == 0
             picking.button_validate()
         else:
             # Clean exit for failures
@@ -444,7 +606,9 @@ class ITAsset(models.Model):
             'unavailable_broken': self.search_count(domain + [('asset_type', '=', 'it'), ('state', '=', 'maintenance')]),
             'retired': self.search_count(domain + [('asset_type', '=', 'it'), ('state', '=', 'retired')]),
             'op_available': 0, 'op_assigned': 0, 'op_unavailable_broken': 0, 'op_maintenance': 0,
-            'account_requests_pending': 0 # Placeholder
+            'account_requests_pending': self.env['it_asset.account_request'].search_count([
+                ('state', 'in', ('submitted', 'approved')),
+            ]),
         }
 
         # 1. Operational Stats Grouping
@@ -492,6 +656,7 @@ class ITAsset(models.Model):
         m_domain = [('asset_id.asset_type', '=', 'it')]
         if category_ids: m_domain.append(('asset_id.category_id', 'in', category_ids))
         if date_start: m_domain.append(('maintenance_date', '>=', date_start))
+        if date_end: m_domain.append(('maintenance_date', '<=', date_end))
         
         stats.update({
             'maintenance_count': self.env['it_asset.maintenance'].search_count(m_domain),
@@ -511,7 +676,8 @@ class ITAsset(models.Model):
             
         domain = [('category_id', '=', laptop_cat.id)]
         if date_start: domain.append(('create_date', '>=', date_start))
-        
+        if date_end: domain.append(('create_date', '<=', date_end))
+
         # Read groups and map to fixed structure
         groups = self._read_group(domain, ['condition'], ['__count'])
         data_map = {cond: count for cond, count in groups}

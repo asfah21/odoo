@@ -128,7 +128,7 @@ class TestITTicketFlow(TransactionCase):
         ticket = self._create_ticket(assigned_to_id=self.agent.id)
         ticket.action_start()
         ticket.action_set_pending()
-        ticket.with_context(skip_ticket_workflow=True).write({
+        ticket.sudo().with_context(skip_ticket_workflow=True).write({
             'resolution_deadline': fields.Datetime.now() - timedelta(hours=1),
         })
 
@@ -156,7 +156,7 @@ class TestITTicketFlow(TransactionCase):
         ticket = self._create_ticket(assigned_to_id=self.agent.id)
         self.assertFalse(ticket.is_overdue)
 
-        ticket.with_context(skip_ticket_workflow=True).write({
+        ticket.sudo().with_context(skip_ticket_workflow=True).write({
             'response_deadline': fields.Datetime.now() - timedelta(hours=1),
         })
         self.assertTrue(ticket.is_overdue)

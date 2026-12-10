@@ -4,6 +4,18 @@ Modul **IT Asset Management** untuk Odoo 18. Digunakan untuk mengelola aset IT d
 
 ---
 
+## Hak Akses (Security Groups)
+
+| Group | Hak akses |
+|-------|-----------|
+| **IT Asset / User** | Melihat master data aset, membuat dan melihat request/handover miliknya sendiri. Otomatis diberikan ke semua internal user. |
+| **IT Asset / Officer** | Mengelola aset, assignment, handover, approval request, damage report, stok, dan printer usage. |
+| **IT Asset / Manager** | Hak penuh termasuk delete dan konfigurasi. |
+
+> Setelah upgrade, tambahkan user IT ke group **IT Asset / Officer** (Settings → Users → Groups). User biasa tetap bisa melihat aset dan mengirim request, tetapi tidak bisa mengubah data aset atau melakukan approval.
+
+---
+
 ## Fitur Utama
 
 ### 1. Asset Management

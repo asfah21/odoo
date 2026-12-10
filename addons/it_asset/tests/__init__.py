@@ -5,4 +5,5 @@ except ImportError:
     pass
 else:
     from . import test_ask_ai_security
+    from . import test_asset_security
     from . import test_ticket_flow

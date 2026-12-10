@@ -14,7 +14,8 @@ class ITConsumable(models.Model):
     product_id = fields.Many2one(
         'product.product', 
         string='Related Product', 
-        domain=[('type', 'in', ['consu', 'product']), ('tracking', '=', 'none')],
+        domain=[('type', '=', 'consu'), ('is_storable', '=', True),
+                ('tracking', '=', 'none')],
         required=True,
         tracking=True
     )
