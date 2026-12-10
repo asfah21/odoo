@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_it_ticket_list_public" model="ir.ui.view">
+        <field name="name">it.ticket.list.public</field>
+        <field name="model">it_asset.ticket</field>
+        <field name="inherit_id" ref="it_asset.view_it_ticket_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='reported_by_id']" position="after">
+                <field name="reporter_name" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='category_id']" position="after">
+                <field name="channel" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_it_ticket_search_public" model="ir.ui.view">
+        <field name="name">it.ticket.search.public</field>
+        <field name="model">it_asset.ticket</field>
+        <field name="inherit_id" ref="it_asset.view_it_ticket_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <filter name="public_submissions" string="Public Submissions"
+                        domain="[('is_public_submission', '=', True)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_it_ticket_form_public_portal" model="ir.ui.view">
+        <field name="name">it.ticket.form.public.portal</field>
+        <field name="model">it_asset.ticket</field>
+        <field name="inherit_id" ref="it_asset.view_it_ticket_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='sla']" position="after">
+                <page string="Public Portal" name="public_portal"
+                      groups="it_asset.group_it_ticket_agent">
+                    <group>
+                        <group string="Public Reporter">
+                            <field name="is_public_submission" readonly="1"/>
+                            <field name="reporter_name" readonly="1"
+                                   invisible="not is_public_submission"/>
+                            <field name="reporter_contact" readonly="1"
+                                   invisible="not is_public_submission"/>
+                            <field name="contact_type" readonly="1"
+                                   invisible="not is_public_submission"/>
+                        </group>
+                        <group string="Tracking">
+                            <field name="public_tracking_url" readonly="1"
+                                   invisible="not public_tracking_url"/>
+                            <field name="public_ip" readonly="1"
+                                   invisible="not public_ip"/>
+                            <field name="public_user_agent" readonly="1"
+                                   invisible="not public_user_agent"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

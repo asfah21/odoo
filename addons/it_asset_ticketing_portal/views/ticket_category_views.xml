@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_it_ticket_category_list_public" model="ir.ui.view">
+        <field name="name">it.ticket.category.list.public</field>
+        <field name="model">it_asset.ticket.category</field>
+        <field name="inherit_id" ref="it_asset.view_it_ticket_category_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='default_assignee_id']" position="after">
+                <field name="public_visible" widget="boolean_toggle"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_it_ticket_category_form_public" model="ir.ui.view">
+        <field name="name">it.ticket.category.form.public</field>
+        <field name="model">it_asset.ticket.category</field>
+        <field name="inherit_id" ref="it_asset.view_it_ticket_category_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='active']" position="before">
+                <field name="public_visible"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

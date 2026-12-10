@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mail_template_public_ack" model="mail.template">
+        <field name="name">IT Helpdesk - Public Ticket Acknowledgement</field>
+        <field name="model_id" ref="it_asset.model_it_asset_ticket"/>
+        <field name="subject">Tiket IT ${object.name} diterima</field>
+        <field name="email_from">${object.company_id.email or ''}</field>
+        <field name="email_to">${object.reporter_contact}</field>
+        <field name="lang">${object.company_id.partner_id.lang or 'en_US'}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+            <div style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
+                <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:28px;">
+                    <p style="margin:0 0 16px;font-size:14px;color:#0f766e;font-weight:700;">IT HELPDESK</p>
+                    <h2 style="margin:0 0 16px;font-size:22px;line-height:1.3;">Tiket Anda sudah kami terima</h2>
+                    <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">
+                        Halo <t t-out="object.reporter_name or 'Bapak/Ibu'"/>,
+                    </p>
+                    <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">
+                        Terima kasih sudah menghubungi IT Support. Tim kami akan menindaklanjuti tiket berikut:
+                    </p>
+                    <table style="width:100%;border-collapse:collapse;font-size:14px;margin:0 0 20px;">
+                        <tr>
+                            <td style="padding:8px 0;color:#64748b;width:110px;">Nomor</td>
+                            <td style="padding:8px 0;font-weight:700;"><t t-out="object.name"/></td>
+                        </tr>
+                        <tr>
+                            <td style="padding:8px 0;color:#64748b;">Subjek</td>
+                            <td style="padding:8px 0;"><t t-out="object.subject"/></td>
+                        </tr>
+                        <tr>
+                            <td style="padding:8px 0;color:#64748b;">Kategori</td>
+                            <td style="padding:8px 0;"><t t-out="object.category_id.name or '-'"/></td>
+                        </tr>
+                    </table>
+                    <p style="margin:0 0 20px;">
+                        <a t-att-href="object.public_tracking_url"
+                           style="display:inline-block;background:#0f766e;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700;font-size:14px;">
+                            Lacak Tiket
+                        </a>
+                    </p>
+                    <p style="margin:0 0 8px;font-size:12px;color:#64748b;">Atau buka tautan ini:</p>
+                    <p style="margin:0 0 20px;font-size:12px;word-break:break-all;">
+                        <a t-att-href="object.public_tracking_url" style="color:#0f766e;" t-out="object.public_tracking_url"/>
+                    </p>
+                    <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.5;">
+                        Email ini dibuat otomatis. Jangan balas email ini jika tidak diperlukan.
+                    </p>
+                </div>
+            </div>
+        </field>
+    </record>
+</odoo>

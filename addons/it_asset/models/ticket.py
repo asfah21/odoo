@@ -67,9 +67,10 @@ class ITAssetTicket(models.Model):
     reported_by_id = fields.Many2one(
         'hr.employee',
         string='Reported By',
-        required=True,
+        required=False,
         tracking=True,
         default=lambda self: self.env.user.employee_id,
+        help='Optional for public/guest tickets submitted without an Odoo login.',
     )
     department_id = fields.Many2one(
         'hr.department',
@@ -222,7 +223,10 @@ class ITAssetTicket(models.Model):
         for vals in vals_list:
             if not vals.get('name') or vals.get('name') == _('New'):
                 vals['name'] = self._generate_ticket_name()
-            if not vals.get('reported_by_id'):
+            if (
+                not vals.get('reported_by_id')
+                and not self.env.context.get('skip_ticket_reporter_default')
+            ):
                 vals['reported_by_id'] = self.env.user.employee_id.id
             if vals.get('assigned_to_id') and (vals.get('state') or 'new') == 'new':
                 vals['state'] = 'assigned'
@@ -380,6 +384,8 @@ class ITAssetTicket(models.Model):
 
     def _subscribe_reporter(self):
         self.ensure_one()
+        if not self.reported_by_id:
+            return
         partner = self.reported_by_id.user_id.partner_id
         if partner:
             self.message_subscribe(partner_ids=partner.ids)
@@ -660,6 +666,10 @@ class ITAssetTicket(models.Model):
         self.ensure_one()
         if not self.asset_id:
             raise UserError(_("Link an asset before creating a damage report."))
+        if not self.reported_by_id:
+            raise UserError(_(
+                "Link a reporter (employee) before creating a damage report."
+            ))
         return {
             'name': _('Damage Report'),
             'type': 'ir.actions.act_window',

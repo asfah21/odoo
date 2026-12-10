@@ -1,6 +1,6 @@
 {
     'name': 'IT Department',
-    'version': '18.0.1.2.0',
+    'version': '18.0.1.2.1',
     'summary': 'Centralized IT management for PT GSI – Site Wolo',
     'sequence': 1,
     'category': 'IT',

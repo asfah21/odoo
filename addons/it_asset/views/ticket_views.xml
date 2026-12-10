@@ -127,7 +127,7 @@
                             groups="it_asset.group_it_ticket_manager"/>
                     <button name="action_create_damage_report" string="Create Damage Report"
                             type="object" icon="fa-wrench"
-                            invisible="not asset_id or state == 'cancelled'"
+                            invisible="not asset_id or not reported_by_id or state == 'cancelled'"
                             groups="it_asset.group_it_ticket_agent"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="new,assigned,in_progress,pending,resolved,closed"/>
