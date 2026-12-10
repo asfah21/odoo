@@ -14,6 +14,7 @@ class ITAssetTicket(models.Model):
 
     channel = fields.Selection(
         selection_add=[('public_web', 'Public Web')],
+        ondelete={'public_web': 'set default'},
     )
     reporter_name = fields.Char(
         string='Public Reporter Name',
