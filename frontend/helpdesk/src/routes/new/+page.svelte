@@ -27,11 +27,7 @@
     let submitting = false;
     let startedAt = 0;
 
-    $: contactPlaceholder =
-        contactType === 'email' ? 'nama@perusahaan.com' : '08xxxxxxxxxx';
-    $: messageLeftText = new Intl.NumberFormat('id-ID').format(
-        Math.max(0, limits.message_max - message.length),
-    );
+    $: contactPlaceholder = contactType === 'email' ? 'nama@perusahaan.com' : '08xxxxxxxxxx';
 
     onMount(() => {
         startedAt = Date.now();
@@ -58,13 +54,13 @@
             next.name = 'Isi nama minimal 2 karakter.';
         }
         if (contactType === 'email' && !isEmail(contact)) {
-            next.contact = 'Alamat email belum valid. Contoh: nama@perusahaan.com';
+            next.contact = 'Email belum valid. Contoh: nama@perusahaan.com';
         }
         if (contactType === 'whatsapp' && !isPhone(contact)) {
             next.contact = 'Nomor WhatsApp belum valid. Contoh: 081234567890';
         }
         if (message.trim().length < limits.message_min) {
-            next.message = `Tulis kronologi minimal ${limits.message_min} karakter.`;
+            next.message = `Tulis minimal ${limits.message_min} karakter.`;
         }
 
         errors = next;
@@ -98,13 +94,12 @@
                 form_started_at: startedAt || Date.now(),
             });
             sessionStorage.setItem('helpdesk:last-ticket', JSON.stringify(result));
-            sessionStorage.setItem('helpdesk:last-ticket-at', new Date().toISOString());
             await goto(`${base}/success`);
         } catch (err) {
             formError =
                 err instanceof ApiError
                     ? err.message
-                    : 'Tiket belum bisa dikirim. Silakan coba lagi.';
+                    : 'Tiket belum bisa dikirim. Coba lagi sebentar lagi.';
             await tick();
             document.getElementById('form-error')?.focus();
         } finally {
@@ -117,161 +112,165 @@
     <title>Buat tiket — IT Helpdesk</title>
 </svelte:head>
 
-<section class="shell py-8 sm:py-12">
-    <a href="{base}/" class="btn-link">← Kembali</a>
+<section class="shell py-8 sm:py-10">
+    <div>
+        <nav aria-label="Breadcrumb" class="text-[12.5px] leading-5 text-[var(--muted)]">
+            <a href="{base}/" class="hover:text-[var(--text)]">Beranda</a>
+            <span class="mx-1.5 text-[var(--line-strong)]" aria-hidden="true">/</span>
+            <span class="font-medium text-[var(--text)]">Buat tiket</span>
+        </nav>
 
-    <div class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-start lg:gap-14">
-        <aside class="lg:sticky lg:top-24">
-            <h1 class="text-[26px] font-semibold leading-[1.2] sm:text-[30px]">Buat tiket</h1>
-            <p class="mt-2.5 max-w-[38ch] text-[14px] leading-6 text-[var(--ink-soft)]">
-                Tiga isian sudah cukup untuk memulai. Detail lain boleh ditambahkan kalau ada.
-            </p>
+        <h1 class="mt-2 text-[27px] font-bold leading-tight tracking-[-0.02em] sm:text-[31px]">
+            Buat tiket
+        </h1>
+        <p class="mt-1.5 max-w-[52ch] text-[14px] leading-6 text-[var(--muted)]">
+            Isi form singkat. Kami hubungi Anda lewat email atau WhatsApp.
+        </p>
 
-            <div class="mt-7 border-t border-[var(--rule)] pt-4">
-                <p class="text-[13px] font-medium">Yang perlu disiapkan</p>
-                <ul
-                    class="mt-2.5 list-disc space-y-2 pl-4 text-[13.5px] leading-6 text-[var(--ink-soft)] marker:text-[#a9a79c]"
-                >
-                    <li>Nama lengkap Anda.</li>
-                    <li>Email atau nomor WhatsApp yang aktif.</li>
-                    <li>Kronologi singkat: apa yang terjadi dan sejak kapan.</li>
-                </ul>
-            </div>
-
-            <p class="mt-6 text-[12.5px] leading-5 text-[var(--ink-faint)]">
-                Tim IT membalas pada jam kerja. Nomor tiket dan link tracking terbit segera setelah
-                formulir dikirim.
-            </p>
-        </aside>
-
-        <form class="panel px-5 py-1 sm:px-6" onsubmit={submit} novalidate>
-            <div class="divide-y divide-[var(--rule)]">
-                <div class="py-5">
-                    <label class="field-label" for="name">Nama</label>
-                    <input
-                        id="name"
-                        name="name"
-                        class="input"
-                        bind:value={name}
-                        maxlength={limits.name_max}
-                        autocomplete="name"
-                        placeholder="Nama lengkap"
-                        aria-invalid={errors.name ? 'true' : undefined}
-                        aria-describedby={errors.name ? 'name-error' : undefined}
-                        required
-                    />
-                    {#if errors.name}
-                        <p id="name-error" class="field-error">{errors.name}</p>
-                    {/if}
-                </div>
-
-                <div class="py-5">
-                    <p class="field-label" id="contact-type-label">Kontak</p>
-
-                    <div class="flex gap-2" role="group" aria-labelledby="contact-type-label">
-                        <label class="radio-option" data-checked={contactType === 'email'}>
-                            <input
-                                type="radio"
-                                name="contact_type"
-                                value="email"
-                                bind:group={contactType}
-                                class="sr-only"
-                            />
-                            <span class="radio-dot" aria-hidden="true"></span>
-                            Email
-                        </label>
-                        <label class="radio-option" data-checked={contactType === 'whatsapp'}>
-                            <input
-                                type="radio"
-                                name="contact_type"
-                                value="whatsapp"
-                                bind:group={contactType}
-                                class="sr-only"
-                            />
-                            <span class="radio-dot" aria-hidden="true"></span>
-                            WhatsApp
-                        </label>
+        <div class="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <form class="card p-5 sm:p-6" onsubmit={submit} novalidate>
+                <div class="space-y-5">
+                    <div>
+                        <label class="field-label" for="name">Nama</label>
+                        <input
+                            id="name"
+                            name="name"
+                            class="input"
+                            bind:value={name}
+                            maxlength={limits.name_max}
+                            autocomplete="name"
+                            placeholder="Nama lengkap"
+                            aria-invalid={errors.name ? 'true' : undefined}
+                            aria-describedby={errors.name ? 'name-error' : undefined}
+                            required
+                        />
+                        {#if errors.name}
+                            <p id="name-error" class="field-error">{errors.name}</p>
+                        {/if}
                     </div>
 
-                    <label class="field-label mt-3" for="contact">
-                        {contactType === 'email' ? 'Alamat email' : 'Nomor WhatsApp'}
-                    </label>
-                    <input
-                        id="contact"
-                        name="contact"
-                        class="input"
-                        type={contactType === 'email' ? 'email' : 'tel'}
-                        inputmode={contactType === 'email' ? 'email' : 'tel'}
-                        autocomplete={contactType === 'email' ? 'email' : 'tel'}
-                        spellcheck="false"
-                        bind:value={contact}
-                        maxlength={limits.contact_max}
-                        placeholder={contactPlaceholder}
-                        aria-invalid={errors.contact ? 'true' : undefined}
-                        aria-describedby={errors.contact ? 'contact-error' : 'contact-hint'}
-                        required
-                    />
-                    {#if errors.contact}
-                        <p id="contact-error" class="field-error">{errors.contact}</p>
-                    {:else}
-                        <p id="contact-hint" class="field-hint">
-                            Dipakai untuk mengirim nomor tiket dan kabar terbaru.
-                        </p>
-                    {/if}
-                </div>
-
-                <div class="py-5">
-                    <label class="field-label" for="message">Kronologi masalah</label>
-                    <textarea
-                        id="message"
-                        name="message"
-                        class="input min-h-[150px] resize-y"
-                        bind:value={message}
-                        maxlength={limits.message_max}
-                        placeholder="Contoh: laptop tidak bisa terhubung ke WiFi kantor sejak pagi…"
-                        aria-invalid={errors.message ? 'true' : undefined}
-                        aria-describedby={errors.message ? 'message-error' : 'message-hint message-count'}
-                        required
-                    ></textarea>
-                    <div class="mt-1.5 flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            {#if errors.message}
-                                <p id="message-error" class="field-error mt-0">{errors.message}</p>
-                            {:else}
-                                <p id="message-hint" class="field-hint mt-0">
-                                    Sebutkan perangkat, lokasi, dan pesan error kalau ada.
-                                </p>
-                            {/if}
+                    <div>
+                        <span class="field-label" id="contact-type-label">Kontak</span>
+                        <div class="seg" role="group" aria-labelledby="contact-type-label">
+                            <label class="seg-option" data-checked={contactType === 'email'}>
+                                <input
+                                    type="radio"
+                                    name="contact_type"
+                                    value="email"
+                                    bind:group={contactType}
+                                    class="sr-only"
+                                />
+                                Email
+                            </label>
+                            <label class="seg-option" data-checked={contactType === 'whatsapp'}>
+                                <input
+                                    type="radio"
+                                    name="contact_type"
+                                    value="whatsapp"
+                                    bind:group={contactType}
+                                    class="sr-only"
+                                />
+                                WhatsApp
+                            </label>
                         </div>
-                        <span
-                            id="message-count"
-                            class="mono shrink-0 text-[11px] leading-5 text-[var(--ink-faint)]"
-                            >Sisa {messageLeftText}</span
-                        >
-                    </div>
-                </div>
 
-                <div class="py-5">
-                    <details class="group">
+                        <label class="field-label mt-3" for="contact">
+                            {contactType === 'email' ? 'Alamat email' : 'Nomor WhatsApp'}
+                        </label>
+                        <input
+                            id="contact"
+                            name="contact"
+                            class="input"
+                            type={contactType === 'email' ? 'email' : 'tel'}
+                            inputmode={contactType === 'email' ? 'email' : 'tel'}
+                            autocomplete={contactType === 'email' ? 'email' : 'tel'}
+                            spellcheck="false"
+                            bind:value={contact}
+                            maxlength={limits.contact_max}
+                            placeholder={contactPlaceholder}
+                            aria-invalid={errors.contact ? 'true' : undefined}
+                            aria-describedby={errors.contact ? 'contact-error' : 'contact-hint'}
+                            required
+                        />
+                        {#if errors.contact}
+                            <p id="contact-error" class="field-error">{errors.contact}</p>
+                        {:else}
+                            <p id="contact-hint" class="field-hint">
+                                Kami kirim nomor tiket ke kontak ini.
+                            </p>
+                        {/if}
+                    </div>
+
+                    <div>
+                        <div class="flex items-end justify-between gap-3">
+                            <label class="field-label" for="message">Apa yang terjadi?</label>
+                            <span
+                                id="message-count"
+                                class="tnum mb-1.5 text-[11.5px] leading-4 text-[var(--muted)]"
+                                aria-hidden="true"
+                            >
+                                {message.length}/{limits.message_max}
+                            </span>
+                        </div>
+                        <textarea
+                            id="message"
+                            name="message"
+                            class="input"
+                            bind:value={message}
+                            maxlength={limits.message_max}
+                            placeholder="Contoh: laptop tidak bisa konek WiFi kantor sejak pagi."
+                            aria-invalid={errors.message ? 'true' : undefined}
+                            aria-describedby={errors.message
+                                ? 'message-error'
+                                : 'message-hint'}
+                            required
+                        ></textarea>
+                        {#if errors.message}
+                            <p id="message-error" class="field-error">{errors.message}</p>
+                        {:else}
+                            <p id="message-hint" class="field-hint">
+                                Sebutkan perangkat dan lokasi kalau perlu.
+                            </p>
+                        {/if}
+                    </div>
+
+                    <details class="group rounded-[8px] border border-[var(--line)] bg-[var(--surface-soft)]">
                         <summary
-                            class="flex cursor-pointer list-none items-center justify-between gap-3 text-[13.5px] font-medium text-[var(--ink)] [&::-webkit-details-marker]:hidden"
+                            class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[13px] font-semibold [&::-webkit-details-marker]:hidden"
                         >
                             <span>
                                 Detail tambahan
-                                <span class="font-normal text-[var(--ink-faint)]">(opsional)</span>
+                                <span class="ml-1.5 text-[12px] font-normal text-[var(--muted)]"
+                                    >opsional</span
+                                >
                             </span>
-                            <span class="mono w-4 text-center text-[15px] leading-none text-[var(--ink-faint)]" aria-hidden="true">
-                                <span class="group-open:hidden">+</span>
-                                <span class="hidden group-open:inline">−</span>
-                            </span>
+                            <svg
+                                class="h-4 w-4 shrink-0 text-[var(--muted)] transition-transform group-open:rotate-180"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="m6 9 6 6 6-6" />
+                            </svg>
                         </summary>
 
-                        <div class="space-y-5 pt-5">
+                        <div class="space-y-4 border-t border-[var(--line)] px-4 py-4">
                             <div>
                                 <p class="field-label" id="category-label">Kategori</p>
-                                <div class="grid gap-2 sm:grid-cols-2" role="group" aria-labelledby="category-label">
+                                <div
+                                    class="grid gap-2 sm:grid-cols-2"
+                                    role="group"
+                                    aria-labelledby="category-label"
+                                >
                                     {#each categories as item}
-                                        <label class="card-option" data-checked={category === item.code}>
+                                        <label
+                                            class="option-card"
+                                            data-checked={category === item.code}
+                                        >
                                             <input
                                                 type="radio"
                                                 name="category"
@@ -280,7 +279,7 @@
                                                 class="sr-only"
                                             />
                                             <span class="radio-dot mt-0.5" aria-hidden="true"></span>
-                                            <span class="leading-5">{item.name}</span>
+                                            <span>{item.name}</span>
                                         </label>
                                     {/each}
                                 </div>
@@ -288,7 +287,7 @@
 
                             <div class="grid gap-4 sm:grid-cols-2">
                                 <div>
-                                    <label class="field-label" for="location">Lokasi atau ruangan</label>
+                                    <label class="field-label" for="location">Lokasi</label>
                                     <input
                                         id="location"
                                         name="location"
@@ -297,15 +296,15 @@
                                         spellcheck="false"
                                         bind:value={location}
                                         maxlength="120"
-                                        placeholder="Contoh: Meeting Room Lt. 2"
+                                        placeholder="Contoh: Lantai 2, ruang meeting"
                                     />
                                 </div>
                                 <div>
-                                    <label class="field-label" for="asset-tag">Asset tag</label>
+                                    <label class="field-label" for="asset-tag">Kode aset</label>
                                     <input
                                         id="asset-tag"
                                         name="asset_tag"
-                                        class="input mono text-[15px]"
+                                        class="input tnum"
                                         autocomplete="off"
                                         spellcheck="false"
                                         bind:value={assetTag}
@@ -316,42 +315,96 @@
                             </div>
                         </div>
                     </details>
-                </div>
 
-                <div class="hp" aria-hidden="true">
-                    <label for="website">Website</label>
-                    <input id="website" name="website" bind:value={website} tabindex="-1" autocomplete="off" />
-                </div>
-
-                <div class="py-5">
-                    {#if formError}
-                        <div
-                            id="form-error"
-                            class="mb-4 rounded-[3px] border border-[#e2c2bc] bg-[var(--danger-soft)] px-3.5 py-3 text-[13.5px] font-medium text-[var(--danger)]"
-                            role="alert"
+                    <div class="hp" aria-hidden="true">
+                        <label for="website">Website</label>
+                        <input
+                            id="website"
+                            name="website"
+                            bind:value={website}
                             tabindex="-1"
-                        >
+                            autocomplete="off"
+                        />
+                    </div>
+
+                    {#if formError}
+                        <div id="form-error" class="alert-error" role="alert" tabindex="-1">
                             {formError}
                         </div>
                     {/if}
 
-                    <button type="submit" class="btn btn-primary w-full" disabled={submitting}>
-                        {#if submitting}
-                            <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" opacity="0.35" />
-                                <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
-                            </svg>
-                            Mengirim…
-                        {:else}
-                            Kirim tiket
-                        {/if}
-                    </button>
-
-                    <p class="mt-3 text-center text-[12px] leading-5 text-[var(--ink-faint)]">
-                        Data yang Anda kirim dipakai untuk menangani tiket ini.
-                    </p>
+                    <div
+                        class="flex flex-col gap-3 border-t border-[var(--line)] pt-5 sm:flex-row-reverse sm:items-center sm:justify-between"
+                    >
+                        <button
+                            type="submit"
+                            class="btn btn-primary w-full sm:w-auto"
+                            disabled={submitting}
+                        >
+                            {#if submitting}
+                                <svg
+                                    class="h-4 w-4 animate-spin"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    aria-hidden="true"
+                                >
+                                    <circle
+                                        cx="12"
+                                        cy="12"
+                                        r="9"
+                                        stroke="currentColor"
+                                        stroke-width="2.5"
+                                        opacity="0.35"
+                                    />
+                                    <path
+                                        d="M21 12a9 9 0 0 0-9-9"
+                                        stroke="currentColor"
+                                        stroke-width="2.5"
+                                        stroke-linecap="round"
+                                    />
+                                </svg>
+                                Mengirim…
+                            {:else}
+                                Kirim tiket
+                            {/if}
+                        </button>
+                        <p class="text-[12px] leading-5 text-[var(--muted)]">
+                            Data dipakai untuk menangani tiket ini.
+                        </p>
+                    </div>
                 </div>
-            </div>
-        </form>
+            </form>
+
+            <aside class="space-y-4 lg:sticky lg:top-24">
+                <div class="card card-pad">
+                    <h2 class="text-[14px] font-bold">Yang perlu disiapkan</h2>
+                    <ul class="mt-3 space-y-3">
+                        {#each ['Nama lengkap.', 'Email atau WhatsApp yang aktif.', 'Cerita singkat masalahnya, sejak kapan.'] as item}
+                            <li class="flex gap-2.5 text-[13px] leading-5">
+                                <svg
+                                    class="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path d="m5 12 4 4L19 6" />
+                                </svg>
+                                <span>{item}</span>
+                            </li>
+                        {/each}
+                    </ul>
+                </div>
+
+                <p
+                    class="rounded-[10px] bg-[var(--primary-soft)] px-4 py-3 text-[12.5px] leading-5 text-[#2f4a2b]"
+                >
+                    Tim IT membalas pada jam kerja. Nomor tiket dan link tracking langsung terbit.
+                </p>
+            </aside>
+        </div>
     </div>
 </section>

@@ -1,84 +1,68 @@
 <script lang="ts">
     import { base } from '$app/paths';
-    import TicketStub from '$lib/components/TicketStub.svelte';
+    import LookupForm from '$lib/components/LookupForm.svelte';
+
+    const steps = [
+        { title: 'Kirim laporan', text: 'Isi form singkat, tanpa akun.' },
+        { title: 'Kami tindak lanjuti', text: 'Tim IT menghubungi Anda kalau perlu detail.' },
+        { title: 'Pantau status', text: 'Buka link tracking kapan saja.' },
+    ];
 </script>
 
 <svelte:head>
-    <title>IT Helpdesk — laporkan masalah IT tanpa login</title>
+    <title>IT Helpdesk GSI</title>
 </svelte:head>
 
-<section class="border-b border-[var(--rule)]">
-    <div class="shell grid gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-16 lg:py-20">
+<section class="shell py-8 sm:py-10">
+    <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-            <h1 class="max-w-[20ch] text-[31px] font-semibold leading-[1.14] tracking-[-0.022em] sm:text-[38px] lg:text-[44px]">
-                Laporkan masalah IT dalam satu halaman.
+            <h1 class="text-[27px] font-bold leading-tight tracking-[-0.02em] sm:text-[32px]">
+                Ada masalah IT?
             </h1>
-            <p class="mt-4 max-w-[48ch] text-[15px] leading-7 text-[var(--ink-soft)]">
-                Isi nama, kontak, dan kronologi masalahnya. Tim IT menghubungi Anda melalui kontak
-                tersebut, dan status penanganan bisa dipantau kapan saja lewat link tracking.
+            <p class="mt-1.5 max-w-[52ch] text-[14.5px] leading-6 text-[var(--muted)]">
+                Buat tiket dan tim IT akan menghubungi Anda. Tanpa login.
             </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="{base}/new" class="btn btn-primary">Buat tiket</a>
+            <a href="{base}/track" class="btn btn-secondary">Lacak tiket</a>
+        </div>
+    </div>
 
-            <div class="mt-7 flex flex-col gap-2.5 sm:flex-row">
-                <a href="{base}/new" class="btn btn-primary px-6">Buat tiket</a>
-                <a href="{base}/track" class="btn btn-outline px-6">Lacak tiket</a>
+    <div class="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <section class="card card-pad" aria-labelledby="cara-kerja">
+            <h2 id="cara-kerja" class="text-[15px] font-bold">Cara kerjanya</h2>
+
+            <ol class="mt-4 divide-y divide-[var(--line)]">
+                {#each steps as step, index}
+                    <li class="flex gap-3.5 py-4 first:pt-0 last:pb-0">
+                        <span
+                            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[12px] font-bold text-[var(--primary)]"
+                            aria-hidden="true">{index + 1}</span
+                        >
+                        <div>
+                            <p class="text-[13.5px] font-semibold leading-5">{step.title}</p>
+                            <p class="mt-0.5 text-[13px] leading-5 text-[var(--muted)]">
+                                {step.text}
+                            </p>
+                        </div>
+                    </li>
+                {/each}
+            </ol>
+        </section>
+
+        <aside class="card card-pad" aria-labelledby="sudah-lapor">
+            <h2 id="sudah-lapor" class="text-[15px] font-bold">Sudah pernah lapor?</h2>
+            <p class="mt-1 text-[13px] leading-5 text-[var(--muted)]">
+                Masukkan nomor tiket dan kontak Anda.
+            </p>
+            <div class="mt-4">
+                <LookupForm />
             </div>
-
-            <p class="mt-5 text-[13px] leading-5 text-[var(--ink-faint)]">
-                Tidak perlu login atau memasang aplikasi.
-            </p>
-        </div>
-
-        <div class="w-full max-w-[360px] justify-self-center lg:max-w-none lg:justify-self-end lg:-rotate-[1.2deg]">
-            <TicketStub
-                code="00042/II/TKT/GSI-IT/2026"
-                subject="Laptop tidak bisa terhubung ke WiFi kantor sejak pagi."
-                status="Menunggu"
-                statusCode="new"
-                createdAt="2026-12-11T08:20:00+07:00"
-                caption="Contoh tiket"
-            />
-        </div>
+        </aside>
     </div>
-</section>
 
-<section class="shell py-12 sm:py-16">
-    <div class="max-w-[640px]">
-        <h2 class="text-[19px] font-semibold leading-7">Setelah tiket dikirim</h2>
-        <p class="mt-1.5 text-[14px] leading-6 text-[var(--ink-soft)]">
-            Alurnya sama untuk setiap tiket, dari laporan masuk sampai selesai.
-        </p>
-
-        <ol class="mt-6 border-t border-[var(--rule)]">
-            <li class="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-4 border-b border-[var(--rule)] py-5">
-                <span class="mono pt-0.5 text-[12px] leading-5 text-[var(--ink-faint)]">01</span>
-                <div>
-                    <p class="text-[14.5px] font-medium leading-6">Nomor tiket dan link tracking langsung terbit.</p>
-                    <p class="mt-1 text-[13.5px] leading-6 text-[var(--ink-soft)]">
-                        Keduanya tampil di halaman berikutnya dan dikirim ke kontak yang Anda isi.
-                        Simpan link-nya, tidak perlu akun untuk membukanya.
-                    </p>
-                </div>
-            </li>
-            <li class="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-4 border-b border-[var(--rule)] py-5">
-                <span class="mono pt-0.5 text-[12px] leading-5 text-[var(--ink-faint)]">02</span>
-                <div>
-                    <p class="text-[14.5px] font-medium leading-6">Tim IT membaca laporan dan menindaklanjuti.</p>
-                    <p class="mt-1 text-[13.5px] leading-6 text-[var(--ink-soft)]">
-                        Kalau perlu detail tambahan, tim menghubungi Anda lewat email atau WhatsApp
-                        yang dicantumkan.
-                    </p>
-                </div>
-            </li>
-            <li class="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-4 border-b border-[var(--rule)] py-5">
-                <span class="mono pt-0.5 text-[12px] leading-5 text-[var(--ink-faint)]">03</span>
-                <div>
-                    <p class="text-[14.5px] font-medium leading-6">Status berubah di halaman tracking.</p>
-                    <p class="mt-1 text-[13.5px] leading-6 text-[var(--ink-soft)]">
-                        Buka link tracking kapan saja untuk melihat perkembangan terakhir dan catatan
-                        penyelesaian.
-                    </p>
-                </div>
-            </li>
-        </ol>
-    </div>
+    <p class="mt-4 text-[12.5px] leading-5 text-[var(--muted)]">
+        Nomor tiket ada di email konfirmasi.
+    </p>
 </section>

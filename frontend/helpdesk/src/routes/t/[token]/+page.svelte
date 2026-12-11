@@ -1,8 +1,14 @@
 <script lang="ts">
     import { page } from '$app/stores';
     import { base } from '$app/paths';
-    import { ApiError, formatDate, trackTicket, type PublicTicket, type TimelineEvent } from '$lib/api';
-    import TicketStub from '$lib/components/TicketStub.svelte';
+    import {
+        ApiError,
+        formatDate,
+        trackTicket,
+        type PublicTicket,
+        type TimelineEvent,
+    } from '$lib/api';
+    import StatusBadge from '$lib/components/StatusBadge.svelte';
     import Spinner from '$lib/components/Spinner.svelte';
 
     let ticket: PublicTicket | null = null;
@@ -39,110 +45,145 @@
     <title>Status tiket — IT Helpdesk</title>
 </svelte:head>
 
-<section class="shell py-8 sm:py-12">
-    <div class="mx-auto max-w-[640px]">
-        <a href="{base}/track" class="btn-link">← Lacak tiket lain</a>
+<section class="shell py-8 sm:py-10">
+    <div>
+        <nav aria-label="Breadcrumb" class="text-[12.5px] leading-5 text-[var(--muted)]">
+            <a href="{base}/" class="hover:text-[var(--text)]">Beranda</a>
+            <span class="mx-1.5 text-[var(--line-strong)]" aria-hidden="true">/</span>
+            <a href="{base}/track" class="hover:text-[var(--text)]">Lacak tiket</a>
+        </nav>
 
         {#if loading}
-            <div class="panel mt-6 p-6">
+            <div class="card card-pad mt-5">
                 <Spinner label="Memuat tiket…" />
             </div>
         {:else if error}
-            <div class="panel mt-6 p-6 sm:p-8">
-                <p class="mono text-[11px] leading-4 text-[var(--ink-faint)]">Tidak ditemukan</p>
-                <h1 class="mt-2 text-[24px] font-semibold leading-tight">Tiket ini tidak bisa dibuka</h1>
-                <p class="mt-2 max-w-[44ch] text-[14px] leading-6 text-[var(--ink-soft)]">{error}</p>
-                <div class="mt-6 flex flex-col gap-2.5 sm:flex-row">
-                    <a href="{base}/track" class="btn btn-primary px-5">Coba nomor lain</a>
-                    <a href="{base}/new" class="btn btn-outline px-5">Buat tiket baru</a>
+            <div class="card card-pad mt-5 sm:p-8">
+                <h1 class="text-[24px] font-bold leading-tight">Tiket tidak ditemukan</h1>
+                <p class="mt-1.5 max-w-[48ch] text-[14px] leading-6 text-[var(--muted)]">
+                    {error}
+                </p>
+                <div class="mt-5 flex flex-wrap gap-2">
+                    <a href="{base}/track" class="btn btn-primary">Coba lagi</a>
+                    <a href="{base}/new" class="btn btn-secondary">Buat tiket</a>
                 </div>
             </div>
         {:else if ticket}
-            <div class="mt-6 space-y-8">
-                <div>
-                    <TicketStub
-                        code={ticket.ticket_code}
-                        subject={ticket.subject}
-                        status={ticket.status}
-                        statusCode={ticket.status_code}
-                        createdAt={ticket.created_at}
-                        prominent
-                    />
+            <div class="mt-2 flex flex-wrap items-center gap-2.5">
+                <span class="tnum text-[12.5px] font-medium text-[var(--muted)]" translate="no">
+                    {ticket.ticket_code}
+                </span>
+                <StatusBadge code={ticket.status_code} label={ticket.status} />
+            </div>
 
-                    <dl class="mt-4 grid grid-cols-2 gap-4 border-t border-[var(--rule)] pt-4">
-                        <div>
-                            <dt class="mono text-[10.5px] leading-4 text-[var(--ink-faint)]">Kategori</dt>
-                            <dd class="mt-0.5 text-[13.5px] leading-5">{ticket.category || 'Tanpa kategori'}</dd>
+            <h1
+                class="mt-2 break-words text-[24px] font-bold leading-snug tracking-[-0.02em] sm:text-[28px]"
+            >
+                {ticket.subject}
+            </h1>
+
+            <div class="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+                <div class="space-y-4">
+                    {#if ticket.resolution}
+                        <section
+                            class="rounded-[10px] border border-[#cfe3c9] bg-[var(--primary-tint)] p-5"
+                            aria-labelledby="resolution-heading"
+                        >
+                            <h2
+                                id="resolution-heading"
+                                class="text-[13px] font-bold text-[var(--primary)]"
+                            >
+                                Penyelesaian
+                            </h2>
+                            <p class="mt-1.5 whitespace-pre-line break-words text-[13.5px] leading-6">
+                                {ticket.resolution}
+                            </p>
+                        </section>
+                    {/if}
+
+                    <section class="card" aria-labelledby="riwayat-heading">
+                        <div class="border-b border-[var(--line)] px-5 py-4">
+                            <h2 id="riwayat-heading" class="text-[14px] font-bold">Riwayat</h2>
                         </div>
-                        <div>
-                            <dt class="mono text-[10.5px] leading-4 text-[var(--ink-faint)]">Diperbarui</dt>
-                            <dd class="mono mt-0.5 text-[11.5px] leading-5 text-[var(--ink-soft)]">
-                                {formatDate(ticket.updated_at)}
-                            </dd>
+
+                        <div class="p-5">
+                            {#if events.length}
+                                <ol>
+                                    {#each events as event, index (event.at + event.label)}
+                                        <li class="flex gap-3">
+                                            <div class="flex flex-col items-center">
+                                                <span
+                                                    class="mt-[5px] h-2.5 w-2.5 shrink-0 rounded-full {index ===
+                                                    0
+                                                        ? 'bg-[var(--primary)] ring-4 ring-[var(--primary-soft)]'
+                                                        : 'bg-[#c2cddb]'}"
+                                                    aria-hidden="true"
+                                                ></span>
+                                                {#if index < events.length - 1}
+                                                    <span
+                                                        class="mt-1.5 w-px flex-1 bg-[var(--line)]"
+                                                        aria-hidden="true"
+                                                    ></span>
+                                                {/if}
+                                            </div>
+
+                                            <div class="min-w-0 {index < events.length - 1
+                                                ? 'pb-5'
+                                                : ''}">
+                                                <p
+                                                    class="text-[13.5px] leading-5 {index === 0
+                                                        ? 'font-semibold'
+                                                        : 'text-[var(--text-soft)]'}"
+                                                >
+                                                    {event.label}
+                                                </p>
+                                                <time
+                                                    class="mt-0.5 block text-[12px] leading-5 text-[var(--muted)]"
+                                                    datetime={event.at}>{formatDate(event.at)}</time
+                                                >
+                                            </div>
+                                        </li>
+                                    {/each}
+                                </ol>
+                            {:else}
+                                <p class="text-[13px] leading-6 text-[var(--muted)]">
+                                    Belum ada update. Tim IT akan menghubungi Anda.
+                                </p>
+                            {/if}
                         </div>
-                    </dl>
+                    </section>
+
+                    <p class="text-[12px] leading-5 text-[var(--muted)]">
+                        Catatan internal tim IT tidak ditampilkan di sini.
+                    </p>
                 </div>
 
-                <section aria-labelledby="timeline-heading">
-                    <h2 id="timeline-heading" class="text-[16px] font-semibold leading-6">
-                        Perkembangan tiket
-                    </h2>
+                <aside class="card card-pad">
+                    <h2 class="text-[14px] font-bold">Detail tiket</h2>
 
-                    {#if events.length}
-                        <ol class="mt-3 border-t border-[var(--rule)]">
-                            {#each events as event, index (event.at + event.label)}
-                                <li
-                                    class="grid gap-0.5 border-b border-[var(--rule)] py-3.5 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-4"
-                                >
-                                    <time
-                                        class="mono text-[11.5px] leading-5 text-[var(--ink-faint)]"
-                                        datetime={event.at}>{formatDate(event.at)}</time
-                                    >
-                                    <p
-                                        class="relative pl-4 text-[14px] leading-5 sm:flex sm:items-start sm:gap-2 sm:pl-0 {index ===
-                                        0
-                                            ? 'font-medium text-[var(--ink)]'
-                                            : 'text-[var(--ink-soft)]'}"
-                                    >
-                                        {#if index === 0}
-                                            <span
-                                                class="absolute left-0 top-[8px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--stamp)] sm:static sm:mt-[7px]"
-                                                aria-hidden="true"
-                                            ></span>
-                                        {/if}
-                                        {event.label}
-                                    </p>
-                                </li>
-                            {/each}
-                        </ol>
-                    {:else}
-                        <p class="mt-3 border-t border-[var(--rule)] pt-4 text-[13.5px] leading-6 text-[var(--ink-soft)]">
-                            Belum ada perkembangan. Tim IT akan menghubungi Anda lewat kontak yang diisi.
-                        </p>
-                    {/if}
-                </section>
+                    <dl class="mt-2 divide-y divide-[var(--line)]">
+                        <div class="py-3 first:pt-1">
+                            <dt class="text-[11.5px] font-medium text-[var(--muted)]">Kategori</dt>
+                            <dd class="mt-0.5 text-[13px] font-medium">
+                                {ticket.category || 'Tanpa kategori'}
+                            </dd>
+                        </div>
+                        <div class="py-3">
+                            <dt class="text-[11.5px] font-medium text-[var(--muted)]">Dibuat</dt>
+                            <dd class="tnum mt-0.5 text-[13px]">{formatDate(ticket.created_at)}</dd>
+                        </div>
+                        <div class="py-3">
+                            <dt class="text-[11.5px] font-medium text-[var(--muted)]">
+                                Diperbarui
+                            </dt>
+                            <dd class="tnum mt-0.5 text-[13px]">{formatDate(ticket.updated_at)}</dd>
+                        </div>
+                    </dl>
 
-                {#if ticket.resolution}
-                    <section
-                        class="panel border-l-[3px] border-l-[var(--stamp)] px-5 py-4"
-                        aria-labelledby="resolution-heading"
-                    >
-                        <h2
-                            id="resolution-heading"
-                            class="mono text-[10.5px] leading-4 text-[var(--ink-faint)]"
-                        >
-                            Penyelesaian
-                        </h2>
-                        <p class="mt-1.5 whitespace-pre-line text-[14px] leading-6">
-                            {ticket.resolution}
-                        </p>
-                    </section>
-                {/if}
-
-                <p class="text-[12px] leading-5 text-[var(--ink-faint)]">
-                    Halaman ini hanya menampilkan informasi publik tiket. Catatan internal tim IT
-                    tidak ditampilkan.
-                </p>
+                    <p class="mt-2 border-t border-[var(--line)] pt-3 text-[12px] leading-5 text-[var(--muted)]">
+                        Simpan link halaman ini untuk melihat update berikutnya.
+                    </p>
+                </aside>
             </div>
         {/if}
     </div>

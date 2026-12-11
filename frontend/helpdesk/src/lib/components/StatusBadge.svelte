@@ -3,16 +3,16 @@
     export let label = '';
 
     const styles: Record<string, string> = {
-        new: 'border-[#b9cfe6] bg-[#eef4fb] text-[#1f5a96]',
-        assigned: 'border-[#c3c9e6] bg-[#f0f1fa] text-[#3b4a9c]',
-        in_progress: 'border-[#e6cfae] bg-[#fbf4e8] text-[#8a5a12]',
-        pending: 'border-[#e8c9ad] bg-[#fcf2e8] text-[#95521c]',
-        resolved: 'border-[#bcd6c6] bg-[var(--ok-soft)] text-[var(--ok)]',
-        closed: 'border-[var(--rule)] bg-[#f1f1ec] text-[#5a646d]',
-        cancelled: 'border-[#e2c2bc] bg-[var(--danger-soft)] text-[var(--danger)]',
+        new: 'bg-[#eaf1fd] text-[#1d4ed8]',
+        assigned: 'bg-[#eef0fd] text-[#4f46b8]',
+        in_progress: 'bg-[#fff4e0] text-[#8a5200]',
+        pending: 'bg-[#fdeee4] text-[#a1541b]',
+        resolved: 'bg-[#eaf4e7] text-[#2f6b2a]',
+        closed: 'bg-[#eef2f7] text-[#52627a]',
+        cancelled: 'bg-[#fdecea] text-[#b42318]',
     };
 
-    $: badgeClass = styles[code] || 'border-[var(--rule)] bg-[#f1f1ec] text-[#5a646d]';
+    $: badgeClass = styles[code] || styles.closed;
     $: text = label || code.replace(/_/g, ' ');
 </script>
 

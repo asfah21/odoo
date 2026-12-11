@@ -2,9 +2,9 @@
     export let label = 'Memuat…';
 </script>
 
-<span class="inline-flex items-center gap-2 text-[13.5px] text-[var(--ink-soft)]" role="status">
+<span class="inline-flex items-center gap-2 text-[13.5px] text-[var(--muted)]" role="status">
     <svg
-        class="h-4 w-4 animate-spin text-[var(--ink-faint)]"
+        class="h-4 w-4 animate-spin text-[var(--muted)]"
         viewBox="0 0 24 24"
         fill="none"
         aria-hidden="true"

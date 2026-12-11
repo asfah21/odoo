@@ -3,34 +3,11 @@
 @tailwind utilities;
 
 /* Self-hosted so the portal keeps working offline and under /ui/ticket.
-   IBM Plex Sans ships as one variable file (weight 400-600). */
+   Plus Jakarta Sans ships as one variable file (weight 400-700). */
 @font-face {
-    font-family: 'IBM Plex Sans';
-    src: url('./lib/fonts/ibm-plex-sans-latin.woff2') format('woff2');
-    font-weight: 400 600;
-    font-style: normal;
-    font-stretch: 100%;
-    font-display: swap;
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
-        U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
-        U+FEFF, U+FFFD;
-}
-
-@font-face {
-    font-family: 'IBM Plex Mono';
-    src: url('./lib/fonts/ibm-plex-mono-400-latin.woff2') format('woff2');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
-        U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
-        U+FEFF, U+FFFD;
-}
-
-@font-face {
-    font-family: 'IBM Plex Mono';
-    src: url('./lib/fonts/ibm-plex-mono-500-latin.woff2') format('woff2');
-    font-weight: 500;
+    font-family: 'Plus Jakarta Sans';
+    src: url('./lib/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+    font-weight: 400 700;
     font-style: normal;
     font-display: swap;
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
@@ -39,26 +16,33 @@
 }
 
 :root {
-    /* Ink on office paper: the palette of a service counter form. */
-    --ink: #182430;
-    --ink-soft: #4b5762;
-    --ink-faint: #5f6971;
-    --paper: #f2f2ef;
+    --bg: #f5f7fb;
     --surface: #ffffff;
-    --rule: #dedcd4;
-    --rule-strong: #c5c3b9;
-    --stamp: #b23a1d;
-    --stamp-soft: #f8ece7;
-    --ok: #2d6a4f;
-    --ok-soft: #ecf4ef;
-    --danger: #a02c22;
-    --danger-soft: #fbeeec;
+    --surface-soft: #f8fafc;
+    --line: #e4e9f2;
+    --line-strong: #cbd5e3;
+    --field-line: #8292a7;
+    --text: #1e293b;
+    --text-soft: #475569;
+    --muted: #56657a;
+    --blue: #1d5bd6;
+    --primary: #36752f;
+    --primary-hover: #2c6226;
+    --primary-active: #255420;
+    --primary-soft: #eaf4e7;
+    --primary-tint: #f4faf2;
+    --danger: #b42318;
+    --danger-soft: #fdecea;
+    --danger-line: #f4c7c2;
+    --warning: #8a5200;
+    --warning-soft: #fff4e0;
+    --focus: #1d5bd6;
 }
 
 @layer base {
     html {
         scroll-behavior: smooth;
-        scroll-padding-top: 5.5rem;
+        scroll-padding-top: 5rem;
         -webkit-text-size-adjust: 100%;
     }
 
@@ -72,8 +56,9 @@
     }
 
     body {
-        @apply min-h-screen bg-[var(--paper)] text-[var(--ink)] antialiased;
-        font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        @apply min-h-screen bg-[var(--bg)] text-[var(--text)] antialiased;
+        font-family:
+            'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
         font-size: 15px;
         line-height: 1.6;
     }
@@ -94,12 +79,12 @@
     }
 
     ::selection {
-        background: #f0d5cb;
-        color: var(--ink);
+        background: #d9ead3;
+        color: var(--text);
     }
 
     :focus-visible {
-        outline: 2px solid var(--stamp);
+        outline: 2px solid var(--focus);
         outline-offset: 2px;
     }
 
@@ -120,23 +105,30 @@
 
 @layer components {
     .shell {
-        @apply mx-auto w-full max-w-[1000px] px-4 sm:px-8;
+        @apply mx-auto w-full max-w-[1120px] px-4 sm:px-6 lg:px-8;
     }
 
-    .mono {
-        font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    .card {
+        @apply rounded-[10px] border border-[var(--line)] bg-white;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+    }
+
+    .card-pad {
+        @apply p-5 sm:p-6;
+    }
+
+    .tnum {
         font-variant-numeric: tabular-nums;
-        font-feature-settings: 'zero' 1;
-    }
-
-    .panel {
-        @apply border border-[var(--rule)] bg-[var(--surface)];
-        border-radius: 3px;
     }
 
     .btn {
-        @apply inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-[3px] px-5 text-[14px]
-            font-medium transition-[background-color,border-color,color,box-shadow] duration-150;
+        @apply inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[8px]
+            px-4 text-[14px] font-semibold;
+        transition:
+            background-color 0.15s ease,
+            border-color 0.15s ease,
+            color 0.15s ease,
+            box-shadow 0.15s ease;
         -webkit-tap-highlight-color: transparent;
     }
 
@@ -145,50 +137,89 @@
     }
 
     .btn-primary {
-        @apply btn bg-[var(--ink)] text-white;
+        background: var(--primary);
+        color: #fff;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
     }
 
     .btn-primary:hover:not(:disabled) {
-        background: #0d1721;
+        background: var(--primary-hover);
     }
 
     .btn-primary:active:not(:disabled) {
-        background: #060d14;
+        background: var(--primary-active);
+    }
+
+    .btn-secondary {
+        background: #edf1f7;
+        color: #24344a;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+        background: #e2e8f1;
+    }
+
+    .btn-secondary:active:not(:disabled) {
+        background: #d7dfeb;
     }
 
     .btn-outline {
-        @apply btn border border-[#85837a] bg-transparent text-[var(--ink)];
+        @apply border border-[#c9d4e2] bg-white text-[#24344a];
     }
 
     .btn-outline:hover:not(:disabled) {
-        @apply border-[var(--ink)] bg-white;
+        @apply border-[#b2c0d2] bg-[var(--surface-soft)];
+    }
+
+    .btn-danger {
+        background: var(--danger-soft);
+        color: var(--danger);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+        background: #fbe0dd;
     }
 
     .btn-link {
-        @apply inline-flex items-center gap-1.5 rounded-[2px] text-[13.5px] font-medium text-[var(--ink-soft)]
-            underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline;
+        @apply inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--blue)];
+        text-underline-offset: 4px;
+    }
+
+    .btn-link:hover {
+        text-decoration: underline;
     }
 
     .field-label {
-        @apply mb-1.5 block text-[13px] font-medium text-[var(--ink-soft)];
+        @apply mb-1.5 block text-[13px] font-semibold text-[var(--text-soft)];
     }
 
     .field-hint {
-        @apply mt-1.5 text-[12.5px] leading-5 text-[var(--ink-faint)];
+        @apply mt-1.5 text-[12.5px] leading-5 text-[var(--muted)];
+    }
+
+    .field-error {
+        @apply mt-1.5 text-[12.5px] font-medium leading-5 text-[var(--danger)];
     }
 
     .input {
-        @apply w-full rounded-[3px] border border-[#85837a] bg-white px-3 py-2.5 text-[16px]
-            text-[var(--ink)] transition-[border-color,box-shadow] duration-150 placeholder:text-[#8b939a];
+        @apply w-full rounded-[8px] border border-[var(--field-line)] bg-white px-3 py-2.5
+            text-[16px] leading-6 text-[var(--text)];
+        transition:
+            border-color 0.15s ease,
+            box-shadow 0.15s ease;
+    }
+
+    .input::placeholder {
+        color: #64748b;
     }
 
     .input:hover:not(:focus) {
-        @apply border-[#6a685f];
+        @apply border-[#5f7086];
     }
 
     .input:focus {
-        @apply border-[var(--ink)] outline-none;
-        box-shadow: 0 0 0 3px rgba(24, 36, 48, 0.09);
+        @apply border-[var(--blue)] outline-none;
+        box-shadow: 0 0 0 3px rgba(29, 91, 214, 0.14);
     }
 
     .input:focus-visible {
@@ -200,133 +231,99 @@
     }
 
     .input[aria-invalid='true']:focus {
-        box-shadow: 0 0 0 3px rgba(160, 44, 34, 0.12);
+        box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.13);
     }
 
-    .field-error {
-        @apply mt-1.5 text-[12.5px] font-medium text-[var(--danger)];
+    textarea.input {
+        @apply min-h-[132px] resize-y;
     }
 
-    .radio-option {
-        @apply inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[3px] border
-            border-[#85837a] bg-white px-3 text-[13.5px] font-medium text-[var(--ink-soft)]
-            transition-[border-color,background-color,color] duration-150;
+    .seg {
+        @apply flex w-full gap-1 rounded-[8px] bg-[#f1f4f9] p-1;
     }
 
-    .radio-option:hover {
-        @apply border-[#6a685f] text-[var(--ink)];
+    .seg-option {
+        @apply flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-[6px] px-3 py-1.5
+            text-[13px] font-medium text-[var(--muted)];
+        transition:
+            background-color 0.15s ease,
+            color 0.15s ease,
+            box-shadow 0.15s ease;
     }
 
-    .radio-option[data-checked='true'] {
-        @apply border-[var(--ink)] bg-[var(--ink)] text-white;
+    .seg-option:hover {
+        @apply text-[var(--text)];
     }
 
-    .radio-option[data-checked='true'] .radio-dot {
-        @apply border-white;
+    .seg-option[data-checked='true'] {
+        background: var(--primary);
+        color: #fff;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
     }
 
-    .radio-option[data-checked='true'] .radio-dot::after {
-        @apply bg-white;
+    .seg-option:focus-within {
+        outline: 2px solid var(--focus);
+        outline-offset: 1px;
     }
 
-    .radio-option:focus-within {
-        outline: 2px solid var(--stamp);
+    .option-card {
+        @apply flex cursor-pointer items-start gap-2.5 rounded-[8px] border border-[#c3cedd] bg-white
+            px-3 py-2.5 text-[13.5px] leading-5 text-[var(--text)];
+        transition:
+            border-color 0.15s ease,
+            background-color 0.15s ease;
+    }
+
+    .option-card:hover {
+        @apply border-[#93a3b8];
+    }
+
+    .option-card[data-checked='true'] {
+        @apply border-[var(--primary)] bg-[var(--primary-tint)];
+    }
+
+    .option-card:focus-within {
+        outline: 2px solid var(--focus);
         outline-offset: 2px;
     }
 
     .radio-dot {
-        @apply relative flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-full border
-            border-[#b3b1a6] transition-colors;
+        @apply flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-[1.5px]
+            border-[#93a3b7] bg-white;
+        transition: border-color 0.15s ease;
     }
 
     .radio-dot::after {
         content: '';
-        @apply h-[6px] w-[6px] rounded-full bg-transparent transition-colors;
+        @apply h-[7px] w-[7px] rounded-full bg-transparent;
+        transition: background-color 0.15s ease;
     }
 
-    .card-option {
-        @apply flex cursor-pointer items-start gap-2.5 rounded-[3px] border border-[#85837a]
-            bg-white px-3 py-2.5 text-[13.5px] text-[var(--ink-soft)]
-            transition-[border-color,background-color,color] duration-150;
+    .option-card[data-checked='true'] .radio-dot {
+        @apply border-[var(--primary)];
     }
 
-    .card-option:hover {
-        @apply border-[#6a685f] text-[var(--ink)];
-    }
-
-    .card-option[data-checked='true'] {
-        @apply border-[var(--stamp)] bg-[var(--stamp-soft)] text-[var(--ink)];
-    }
-
-    .card-option[data-checked='true'] .radio-dot {
-        @apply border-[var(--stamp)];
-    }
-
-    .card-option[data-checked='true'] .radio-dot::after {
-        @apply bg-[var(--stamp)];
-    }
-
-    .card-option:focus-within {
-        outline: 2px solid var(--stamp);
-        outline-offset: 2px;
+    .option-card[data-checked='true'] .radio-dot::after {
+        background: var(--primary);
     }
 
     .status {
-        @apply inline-flex shrink-0 items-center gap-1.5 rounded-[2px] border px-2 py-[3px] text-[11.5px]
-            font-medium leading-4;
-        font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-        white-space: nowrap;
+        @apply inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1
+            text-[12px] font-semibold leading-4;
     }
 
     .status-dot {
-        @apply h-[5px] w-[5px] shrink-0 rounded-full bg-current;
+        @apply h-1.5 w-1.5 shrink-0 rounded-full bg-current;
     }
 
-    /* A ticket stub: dark header, metric code area, perforated tear-off edge. */
-    .stub {
-        position: relative;
-        background: var(--surface);
-        border: 1px solid var(--rule-strong);
-        border-left: 5px solid var(--stamp);
-        border-radius: 4px;
-        box-shadow: 0 1px 2px rgba(24, 36, 48, 0.07);
-    }
-
-    .stub-head {
-        @apply flex items-center justify-between gap-3 border-b border-[var(--rule)] bg-[var(--ink)]
-            px-5 py-2.5 text-white;
-        border-radius: 3px 3px 0 0;
-        font-size: 11.5px;
-        letter-spacing: 0.02em;
-    }
-
-    .stub-perf {
-        position: relative;
-        border-top: 1px dashed var(--rule-strong);
-    }
-
-    .stub-perf::before,
-    .stub-perf::after {
-        content: '';
-        position: absolute;
-        top: -8px;
-        width: 14px;
-        height: 14px;
-        border-radius: 50%;
-        background: var(--paper);
-        border: 1px solid var(--rule-strong);
-    }
-
-    .stub-perf::before {
-        left: -10px;
-    }
-
-    .stub-perf::after {
-        right: -8px;
+    .alert-error {
+        @apply rounded-[8px] border border-[var(--danger-line)] bg-[var(--danger-soft)] px-3.5 py-3
+            text-[13.5px] font-medium leading-5 text-[var(--danger)];
     }
 
     .skip-link {
-        @apply absolute left-4 top-3 z-50 rounded-[3px] bg-[var(--ink)] px-3 py-2 text-[13px] font-medium text-white;
+        @apply absolute left-4 top-3 z-50 rounded-[8px] bg-[var(--primary)] px-3 py-2 text-[13.5px]
+            font-semibold text-white;
         transform: translateY(-200%);
         transition: transform 0.15s ease;
     }
