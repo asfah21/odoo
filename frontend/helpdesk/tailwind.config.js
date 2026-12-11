@@ -4,10 +4,8 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-            },
-            boxShadow: {
-                soft: '0 18px 50px -24px rgba(15, 23, 42, 0.28)',
+                sans: ['IBM Plex Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                mono: ['IBM Plex Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
             },
         },
     },

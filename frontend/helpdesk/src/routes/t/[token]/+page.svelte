@@ -1,20 +1,22 @@
 <script lang="ts">
     import { page } from '$app/stores';
     import { base } from '$app/paths';
-    import { ApiError, formatDate, trackTicket, type PublicTicket } from '$lib/api';
-    import StatusBadge from '$lib/components/StatusBadge.svelte';
+    import { ApiError, formatDate, trackTicket, type PublicTicket, type TimelineEvent } from '$lib/api';
+    import TicketStub from '$lib/components/TicketStub.svelte';
     import Spinner from '$lib/components/Spinner.svelte';
 
     let ticket: PublicTicket | null = null;
     let loading = true;
     let error = '';
     let lastToken = '';
+    let events: TimelineEvent[] = [];
 
     $: token = $page.params.token || '';
     $: if (token && token !== lastToken) {
         lastToken = token;
         void load(token);
     }
+    $: events = ticket ? [...ticket.timeline].reverse() : [];
 
     async function load(value: string) {
         loading = true;
@@ -34,77 +36,113 @@
 </script>
 
 <svelte:head>
-    <title>Tracking Tiket · IT Helpdesk</title>
+    <title>Status tiket — IT Helpdesk</title>
 </svelte:head>
 
-<section class="page-shell py-8 sm:py-12">
-    <div class="mx-auto max-w-2xl">
-        <a href="{base}/track" class="text-sm font-semibold text-slate-500 hover:text-[var(--brand)]">
-            ← Lacak tiket lain
-        </a>
+<section class="shell py-8 sm:py-12">
+    <div class="mx-auto max-w-[640px]">
+        <a href="{base}/track" class="btn-link">← Lacak tiket lain</a>
 
         {#if loading}
-            <div class="card mt-5 p-8">
-                <Spinner label="Memuat tiket..." />
+            <div class="panel mt-6 p-6">
+                <Spinner label="Memuat tiket…" />
             </div>
         {:else if error}
-            <div class="card mt-5 p-8 text-center">
-                <h1 class="text-xl font-bold text-slate-900">Tiket tidak ditemukan</h1>
-                <p class="mt-2 text-sm text-slate-500">{error}</p>
-                <a href="{base}/track" class="btn-primary mt-6">Coba Lagi</a>
+            <div class="panel mt-6 p-6 sm:p-8">
+                <p class="mono text-[11px] leading-4 text-[var(--ink-faint)]">Tidak ditemukan</p>
+                <h1 class="mt-2 text-[24px] font-semibold leading-tight">Tiket ini tidak bisa dibuka</h1>
+                <p class="mt-2 max-w-[44ch] text-[14px] leading-6 text-[var(--ink-soft)]">{error}</p>
+                <div class="mt-6 flex flex-col gap-2.5 sm:flex-row">
+                    <a href="{base}/track" class="btn btn-primary px-5">Coba nomor lain</a>
+                    <a href="{base}/new" class="btn btn-outline px-5">Buat tiket baru</a>
+                </div>
             </div>
         {:else if ticket}
-            <div class="mt-5 space-y-4">
-                <div class="card p-5 sm:p-7">
-                    <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="mt-6 space-y-8">
+                <div>
+                    <TicketStub
+                        code={ticket.ticket_code}
+                        subject={ticket.subject}
+                        status={ticket.status}
+                        statusCode={ticket.status_code}
+                        createdAt={ticket.created_at}
+                        prominent
+                    />
+
+                    <dl class="mt-4 grid grid-cols-2 gap-4 border-t border-[var(--rule)] pt-4">
                         <div>
-                            <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                                {ticket.ticket_code}
-                            </p>
-                            <h1 class="mt-1 text-xl font-black tracking-tight text-slate-900 sm:text-2xl">
-                                {ticket.subject}
-                            </h1>
-                            <p class="mt-1 text-sm text-slate-500">
-                                {ticket.category || 'Tanpa kategori'} · Dibuat {formatDate(ticket.created_at)}
-                            </p>
+                            <dt class="mono text-[10.5px] leading-4 text-[var(--ink-faint)]">Kategori</dt>
+                            <dd class="mt-0.5 text-[13.5px] leading-5">{ticket.category || 'Tanpa kategori'}</dd>
                         </div>
-                        <StatusBadge code={ticket.status_code} label={ticket.status} />
-                    </div>
+                        <div>
+                            <dt class="mono text-[10.5px] leading-4 text-[var(--ink-faint)]">Diperbarui</dt>
+                            <dd class="mono mt-0.5 text-[11.5px] leading-5 text-[var(--ink-soft)]">
+                                {formatDate(ticket.updated_at)}
+                            </dd>
+                        </div>
+                    </dl>
                 </div>
 
-                <div class="card p-5 sm:p-7">
-                    <h2 class="text-sm font-bold text-slate-900">Perkembangan tiket</h2>
-                    {#if ticket.timeline.length}
-                        <ol class="mt-4 space-y-4">
-                            {#each ticket.timeline as event, index}
-                                <li class="flex gap-3">
-                                    <span class="mt-1 flex h-2.5 w-2.5 shrink-0 rounded-full {index === ticket.timeline.length - 1
-                                        ? 'bg-[var(--brand)]'
-                                        : 'bg-slate-300'}"></span>
-                                    <div>
-                                        <p class="text-sm font-semibold text-slate-800">{event.label}</p>
-                                        <p class="text-xs text-slate-400">{formatDate(event.at)}</p>
-                                    </div>
+                <section aria-labelledby="timeline-heading">
+                    <h2 id="timeline-heading" class="text-[16px] font-semibold leading-6">
+                        Perkembangan tiket
+                    </h2>
+
+                    {#if events.length}
+                        <ol class="mt-3 border-t border-[var(--rule)]">
+                            {#each events as event, index (event.at + event.label)}
+                                <li
+                                    class="grid gap-0.5 border-b border-[var(--rule)] py-3.5 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-4"
+                                >
+                                    <time
+                                        class="mono text-[11.5px] leading-5 text-[var(--ink-faint)]"
+                                        datetime={event.at}>{formatDate(event.at)}</time
+                                    >
+                                    <p
+                                        class="relative pl-4 text-[14px] leading-5 sm:flex sm:items-start sm:gap-2 sm:pl-0 {index ===
+                                        0
+                                            ? 'font-medium text-[var(--ink)]'
+                                            : 'text-[var(--ink-soft)]'}"
+                                    >
+                                        {#if index === 0}
+                                            <span
+                                                class="absolute left-0 top-[8px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--stamp)] sm:static sm:mt-[7px]"
+                                                aria-hidden="true"
+                                            ></span>
+                                        {/if}
+                                        {event.label}
+                                    </p>
                                 </li>
                             {/each}
                         </ol>
                     {:else}
-                        <p class="mt-3 text-sm text-slate-500">Belum ada update.</p>
+                        <p class="mt-3 border-t border-[var(--rule)] pt-4 text-[13.5px] leading-6 text-[var(--ink-soft)]">
+                            Belum ada perkembangan. Tim IT akan menghubungi Anda lewat kontak yang diisi.
+                        </p>
                     {/if}
-                </div>
+                </section>
 
                 {#if ticket.resolution}
-                    <div class="card border-emerald-200 bg-emerald-50/40 p-5 sm:p-7">
-                        <h2 class="text-sm font-bold text-emerald-900">Penyelesaian</h2>
-                        <p class="mt-2 whitespace-pre-line text-sm leading-6 text-emerald-800">
+                    <section
+                        class="panel border-l-[3px] border-l-[var(--stamp)] px-5 py-4"
+                        aria-labelledby="resolution-heading"
+                    >
+                        <h2
+                            id="resolution-heading"
+                            class="mono text-[10.5px] leading-4 text-[var(--ink-faint)]"
+                        >
+                            Penyelesaian
+                        </h2>
+                        <p class="mt-1.5 whitespace-pre-line text-[14px] leading-6">
                             {ticket.resolution}
                         </p>
-                    </div>
+                    </section>
                 {/if}
 
-                <div class="rounded-xl border border-slate-200 bg-white/60 px-4 py-3 text-xs leading-5 text-slate-500">
-                    Halaman ini hanya menampilkan informasi publik tiket. Catatan internal tim IT tidak ditampilkan.
-                </div>
+                <p class="text-[12px] leading-5 text-[var(--ink-faint)]">
+                    Halaman ini hanya menampilkan informasi publik tiket. Catatan internal tim IT
+                    tidak ditampilkan.
+                </p>
             </div>
         {/if}
     </div>

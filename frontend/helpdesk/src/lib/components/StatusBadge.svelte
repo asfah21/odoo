@@ -3,19 +3,20 @@
     export let label = '';
 
     const styles: Record<string, string> = {
-        new: 'border-sky-200 bg-sky-50 text-sky-700',
-        assigned: 'border-indigo-200 bg-indigo-50 text-indigo-700',
-        in_progress: 'border-amber-200 bg-amber-50 text-amber-700',
-        pending: 'border-orange-200 bg-orange-50 text-orange-700',
-        resolved: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-        closed: 'border-slate-200 bg-slate-100 text-slate-600',
-        cancelled: 'border-rose-200 bg-rose-50 text-rose-700',
+        new: 'border-[#b9cfe6] bg-[#eef4fb] text-[#1f5a96]',
+        assigned: 'border-[#c3c9e6] bg-[#f0f1fa] text-[#3b4a9c]',
+        in_progress: 'border-[#e6cfae] bg-[#fbf4e8] text-[#8a5a12]',
+        pending: 'border-[#e8c9ad] bg-[#fcf2e8] text-[#95521c]',
+        resolved: 'border-[#bcd6c6] bg-[var(--ok-soft)] text-[var(--ok)]',
+        closed: 'border-[var(--rule)] bg-[#f1f1ec] text-[#5a646d]',
+        cancelled: 'border-[#e2c2bc] bg-[var(--danger-soft)] text-[var(--danger)]',
     };
 
-    $: badgeClass = styles[code] || 'border-slate-200 bg-slate-100 text-slate-600';
+    $: badgeClass = styles[code] || 'border-[var(--rule)] bg-[#f1f1ec] text-[#5a646d]';
     $: text = label || code.replace(/_/g, ' ');
 </script>
 
-<span class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold {badgeClass}">
+<span class="status {badgeClass}">
+    <span class="status-dot" aria-hidden="true"></span>
     {text}
 </span>
