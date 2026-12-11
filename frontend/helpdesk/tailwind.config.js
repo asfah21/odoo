@@ -4,7 +4,8 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Plus Jakarta Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                sans: ['Barlow', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                display: ['Barlow Condensed', 'Arial Narrow', 'sans-serif'],
             },
         },
     },

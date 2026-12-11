@@ -40,8 +40,8 @@
     }
 </script>
 
-<form onsubmit={submit} novalidate>
-    <div class={wide ? 'grid gap-4 sm:grid-cols-2' : 'space-y-4'}>
+<form class="lookup-form" class:is-wide={wide} onsubmit={submit} novalidate>
+    <div class="lookup-fields" class:is-wide={wide}>
         <div>
             <label class="field-label" for="lookup-code">Nomor tiket</label>
             <input
@@ -78,11 +78,14 @@
         </div>
     {/if}
 
-    <button
-        type="submit"
-        class="btn btn-primary mt-4 {wide ? 'w-full sm:w-auto' : 'w-full'}"
-        disabled={submitting}
-    >
-        {submitting ? 'Mencari…' : 'Cek status'}
-    </button>
+    <div class="lookup-actions">
+        <button
+            type="submit"
+            class="btn btn-primary btn-block"
+            disabled={submitting}
+            aria-busy={submitting}
+        >
+            {submitting ? 'Mencari…' : 'Cek status'}
+        </button>
+    </div>
 </form>
