@@ -58,16 +58,19 @@
 
     const officerForms = [
         {
+            type: 'handover',
             title: 'Handover Aset',
             description: 'Serah terima satu aset beserta aksesori dan tanda tangan penerima.',
             mark: 'H',
         },
         {
+            type: 'item-handover',
             title: 'Serah Terima Item',
             description: 'Serah terima beberapa item sekaligus, termasuk material consumable.',
             mark: 'S',
         },
         {
+            type: 'asset-return',
             title: 'Pengembalian Aset',
             description: 'Catat pengembalian aset dari karyawan dan proses stocknya.',
             mark: 'K',
@@ -127,6 +130,11 @@
             return;
         }
         goto(`${base}/requests/${item.type}/${item.id}`);
+    }
+
+    function openOfficerForm(type: string) {
+        if (!$session.is_officer) return;
+        goto(`${base}/forms/${type}`);
     }
 
     function rowTone(item: RequestListItem) {
@@ -306,28 +314,46 @@
             <p class="eyebrow">Khusus IT Officer</p>
             <h2 id="officer-title">Dokumen operasional</h2>
             <p class="officer-lede">
-                Alur serah terima, tanda tangan, dan pengembalian aset sedang disiapkan
-                untuk fase berikutnya.
+                Alur serah terima, tanda tangan, pengembalian aset, dan fulfillment
+                material untuk tim IT.
             </p>
         </div>
 
         <div class="officer-list">
             {#each officerForms as form}
-                <div class="officer-item">
-                    <span class="officer-mark" aria-hidden="true">{form.mark}</span>
-                    <span>
-                        <strong>{form.title}</strong>
-                        <small>{form.description}</small>
-                    </span>
-                    <span class="soon-tag">Segera</span>
-                </div>
+                {#if $session.is_officer}
+                    <button
+                        type="button"
+                        class="officer-item officer-item-button"
+                        on:click={() => openOfficerForm(form.type)}
+                    >
+                        <span class="officer-mark" aria-hidden="true">{form.mark}</span>
+                        <span>
+                            <strong>{form.title}</strong>
+                            <small>{form.description}</small>
+                        </span>
+                        <span class="officer-arrow" aria-hidden="true">↗</span>
+                    </button>
+                {:else}
+                    <div class="officer-item">
+                        <span class="officer-mark" aria-hidden="true">{form.mark}</span>
+                        <span>
+                            <strong>{form.title}</strong>
+                            <small>{form.description}</small>
+                        </span>
+                        <span class="soon-tag">Khusus IT</span>
+                    </div>
+                {/if}
             {/each}
         </div>
 
         {#if $session.is_officer}
             <p class="officer-foot">
-                Anda terdeteksi sebagai IT Officer. Formulir ini akan aktif pada fase 2.
+                Formulir officer aktif. Buka antrean untuk melihat semua dokumen.
             </p>
+            <a class="officer-queue-link" href="{base}/requests?scope=all">
+                Buka antrean dokumen →
+            </a>
         {:else if $session.authenticated}
             <p class="officer-foot">Menu ini hanya dapat digunakan oleh tim IT.</p>
         {:else}

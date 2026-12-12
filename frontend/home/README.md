@@ -37,9 +37,29 @@ BASE_PATH= npm run build
 
 ## Deploy ke Odoo
 
+Jika source checkout dimiliki root tetapi build dijalankan sebagai user biasa,
+ubah dulu ownership folder frontend:
+
+```bash
+sudo chown -R "$(id -un)":"$(id -gn)" /opt/odoo/frontend/home
+```
+
+Lalu install dan build sebagai user tersebut:
+
+```bash
+cd /opt/odoo/frontend/home
+node -v   # disarankan Node.js 20+
+npm install
+npm run build
+```
+
+Salin hasil build ke static module:
+
 ```bash
 sudo mkdir -p /opt/odoo/addons/it_asset_home_portal/static/home
-sudo rsync -a --delete /opt/odoo/frontend/home/build/ \
+sudo rsync -a --delete \
+  --exclude='.gitkeep' --exclude='.gitignore' \
+  /opt/odoo/frontend/home/build/ \
   /opt/odoo/addons/it_asset_home_portal/static/home/
 sudo chmod -R a+rX /opt/odoo/addons/it_asset_home_portal/static/home
 ```
@@ -54,6 +74,9 @@ dan fallback route SvelteKit untuk halaman dalam.
 - `/ui/home/forms/account-request`
 - `/ui/home/forms/material-request`
 - `/ui/home/forms/damage-report`
+- `/ui/home/forms/handover` — officer
+- `/ui/home/forms/item-handover` — officer
+- `/ui/home/forms/asset-return` — officer
 - `/ui/home/requests`
 - `/ui/home/requests/[type]/[id]`
 
@@ -63,5 +86,7 @@ form yang sesuai.
 ## Catatan
 
 - Ticket publik tetap di `/ui/ticket` dan tidak diubah.
-- Formulir officer belum aktif; kartu menu ditampilkan sebagai “Segera”.
+- Formulir officer aktif untuk user dengan grup `it_asset.group_it_asset_officer`.
+- Detail dokumen officer menyediakan signature pad, load item pengembalian,
+  approval, dan modal fulfillment material.
 - `npm run check` dan `npm run build` harus lulus sebelum deploy.

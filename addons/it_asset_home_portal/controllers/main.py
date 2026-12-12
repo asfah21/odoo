@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+import base64
+import binascii
 import logging
 import mimetypes
 import re
@@ -21,6 +23,7 @@ TYPE_CONFIG = {
         'date_field': 'request_date',
         'report': 'it_asset.action_report_asset_request',
         'submittable': True,
+        'officer_only': False,
     },
     'account-request': {
         'model': 'it_asset.account_request',
@@ -28,6 +31,7 @@ TYPE_CONFIG = {
         'date_field': 'request_date',
         'report': 'it_asset.action_report_account_request',
         'submittable': True,
+        'officer_only': False,
     },
     'material-request': {
         'model': 'it_asset.material_request',
@@ -35,6 +39,7 @@ TYPE_CONFIG = {
         'date_field': 'request_date',
         'report': 'it_asset.action_report_material_request',
         'submittable': True,
+        'officer_only': False,
     },
     'damage-report': {
         'model': 'it_asset.damage_report',
@@ -42,10 +47,46 @@ TYPE_CONFIG = {
         'date_field': 'report_date',
         'report': 'it_asset.action_report_asset_damage',
         'submittable': False,
+        'officer_only': False,
+    },
+    'handover': {
+        'model': 'it_asset.handover',
+        'label': 'Handover Aset',
+        'date_field': 'handover_date',
+        'report': 'it_asset.action_report_asset_handover_new',
+        'submittable': False,
+        'officer_only': True,
+    },
+    'item-handover': {
+        'model': 'it_asset.item.handover',
+        'label': 'Serah Terima Item',
+        'date_field': 'handover_date',
+        'report': 'it_asset.action_report_item_handover',
+        'submittable': False,
+        'officer_only': True,
+    },
+    'asset-return': {
+        'model': 'it_asset.asset_return',
+        'label': 'Pengembalian Aset',
+        'date_field': 'return_date',
+        'report': 'it_asset.action_report_asset_return',
+        'submittable': False,
+        'officer_only': True,
     },
 }
 
-PHASE1_TYPES = tuple(TYPE_CONFIG)
+EMPLOYEE_TYPES = (
+    'asset-request',
+    'account-request',
+    'material-request',
+    'damage-report',
+)
+OFFICER_TYPES = ('handover', 'item-handover', 'asset-return')
+SUBMITTABLE_TYPES = ('asset-request', 'account-request', 'material-request')
+ALL_TYPES = tuple(TYPE_CONFIG)
+
+# Kept for backwards-compatible imports from earlier phase-1 code.
+PHASE1_TYPES = EMPLOYEE_TYPES
 
 
 def _rollback():
@@ -180,6 +221,140 @@ class ITAssetHomePortalController(http.Controller):
         labels = dict(field.selection)
         value = record[field_name]
         return labels.get(value, value or '')
+
+    def _non_negative(self, value, label):
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            raise ValidationError(_('%s harus berupa angka.') % label)
+        if number < 0 or number != number or number == float('inf'):
+            raise ValidationError(_('%s tidak boleh negatif.') % label)
+        return number
+
+    def _employee_by_id(self, value, label=_('Karyawan')):
+        employee_id = self._int_id(value)
+        if not employee_id:
+            return request.env['hr.employee']
+        employee = request.env['hr.employee'].search([
+            ('id', '=', employee_id),
+        ], limit=1)
+        if not employee:
+            raise ValidationError(_('%s tidak ditemukan.') % label)
+        return employee
+
+    def _asset_by_id(self, value):
+        asset_id = self._int_id(value)
+        if not asset_id:
+            return request.env['it_asset.asset']
+        asset = request.env['it_asset.asset'].search([
+            ('id', '=', asset_id),
+        ], limit=1)
+        if not asset:
+            raise ValidationError(_('Aset tidak ditemukan.'))
+        return asset
+
+    def _consumable_by_id(self, value):
+        consumable_id = self._int_id(value)
+        if not consumable_id:
+            return request.env['it_asset.consumable']
+        consumable = request.env['it_asset.consumable'].search([
+            ('id', '=', consumable_id),
+        ], limit=1)
+        if not consumable:
+            raise ValidationError(_('Consumable tidak ditemukan.'))
+        return consumable
+
+    def _condition_value(self, value, label=_('Kondisi')):
+        condition = self._text(value, 16) or 'good'
+        allowed = ['good', 'degraded', 'broken']
+        if condition not in allowed:
+            raise ValidationError(_('%s tidak valid.') % label)
+        return condition
+
+    def _signature_value(self, payload):
+        raw = payload.get('signature')
+        if not isinstance(raw, str):
+            raise ValidationError(_('Tanda tangan wajib diisi.'))
+        raw = raw.strip()
+        if raw.startswith('data:'):
+            _header, _sep, raw = raw.partition(',')
+        raw = re.sub(r'\s+', '', raw)
+        if not raw:
+            raise ValidationError(_('Tanda tangan wajib diisi.'))
+        if len(raw) > 3_000_000:
+            raise ValidationError(_('Ukuran tanda tangan terlalu besar.'))
+        try:
+            base64.b64decode(raw, validate=True)
+        except (binascii.Error, ValueError):
+            raise ValidationError(_('Format tanda tangan tidak valid.'))
+        return raw
+
+    def _record_employee(self, record):
+        if 'employee_id' in record._fields and record.employee_id:
+            return record.employee_id
+        if 'sender_id' in record._fields and record.sender_id:
+            return record.sender_id
+        if 'receiver_id' in record._fields and record.receiver_id:
+            return record.receiver_id
+        return request.env['hr.employee']
+
+    def _record_department(self, record):
+        if 'department_id' in record._fields and record.department_id:
+            return record.department_id
+        employee = self._record_employee(record)
+        return employee.department_id if employee else request.env['hr.department']
+
+    def _consumable_payload(self, consumable):
+        if not consumable:
+            return None
+        return {
+            'id': consumable.id,
+            'label': consumable.name,
+            'name': consumable.name,
+            'qty_available': consumable.qty_available,
+            'uom': consumable.uom_id.name or '',
+        }
+
+    def _accessory_payload(self, accessory):
+        return {
+            'id': accessory.id,
+            'name': accessory.name or '',
+            'quantity': accessory.quantity,
+            'condition': accessory.condition,
+            'condition_label': self._selection_label(accessory, 'condition'),
+            'serial_number': accessory.serial_number or '',
+        }
+
+    def _item_line_payload(self, line):
+        return {
+            'id': line.id,
+            'item_type': line.item_type,
+            'item_type_label': self._selection_label(line, 'item_type'),
+            'asset': self._asset_payload(line.asset_id),
+            'consumable': self._consumable_payload(line.consumable_id),
+            'quantity': line.quantity,
+            'notes': line.notes or '',
+            'item_display': line.item_display or '',
+            'qty_available': line.qty_available,
+            'uom': line.uom_name or '',
+        }
+
+    def _return_line_payload(self, line):
+        return {
+            'id': line.id,
+            'item_type': line.item_type,
+            'item_type_label': self._selection_label(line, 'item_type'),
+            'asset': self._asset_payload(line.asset_id),
+            'consumable': self._consumable_payload(line.consumable_id),
+            'name': line.name or '',
+            'quantity': line.quantity,
+            'condition': line.condition,
+            'condition_label': self._selection_label(line, 'condition'),
+            'serial_number': line.serial_number or '',
+            'notes': line.notes or '',
+            'source_type': line.source_type or '',
+            'source_reference': line.source_reference or '',
+        }
 
     # ------------------------------------------------------------------
     # Identity and access
@@ -320,6 +495,17 @@ class ITAssetHomePortalController(http.Controller):
     def _own_domain(self, user):
         return [('employee_id.user_id', '=', user.id)]
 
+    def _scope_domain(self, rtype, user, scope):
+        if scope == 'all':
+            return []
+        if rtype in ('handover', 'item-handover', 'asset-return'):
+            return [
+                '|',
+                ('sender_id.user_id', '=', user.id),
+                ('receiver_id.user_id', '=', user.id),
+            ]
+        return self._own_domain(user)
+
     # ------------------------------------------------------------------
     # Serializers
     # ------------------------------------------------------------------
@@ -331,11 +517,18 @@ class ITAssetHomePortalController(http.Controller):
         elif rtype == 'account-request':
             summary = self._selection_label(record, 'account_type')
         elif rtype == 'material-request':
-            count = len(record.line_ids)
-            summary = '%s item' % count
+            summary = '%s item' % len(record.line_ids)
         elif rtype == 'damage-report':
             summary = record.asset_id.asset_display_name or record.asset_id.name or ''
+        elif rtype == 'handover':
+            summary = record.asset_id.asset_display_name or record.asset_id.name or ''
+        elif rtype == 'item-handover':
+            summary = '%s item' % len(record.line_ids)
+        elif rtype == 'asset-return':
+            summary = '%s item' % len(record.line_ids)
 
+        employee = self._record_employee(record)
+        department = self._record_department(record)
         return {
             'type': rtype,
             'type_label': config['label'],
@@ -344,14 +537,16 @@ class ITAssetHomePortalController(http.Controller):
             'state': record.state,
             'state_label': self._selection_label(record, 'state'),
             'date': self._date_iso(record[config['date_field']]),
-            'employee': self._employee_payload(record.employee_id),
-            'department': record.department_id.name or '',
+            'employee': self._employee_payload(employee),
+            'department': department.name or '',
             'summary': summary,
             'created_at': self._datetime_iso(record.create_date),
         }
 
     def _serialize_detail(self, record, rtype):
         config = TYPE_CONFIG[rtype]
+        employee = self._record_employee(record)
+        department = self._record_department(record)
         values = {
             'type': rtype,
             'type_label': config['label'],
@@ -360,13 +555,21 @@ class ITAssetHomePortalController(http.Controller):
             'state': record.state,
             'state_label': self._selection_label(record, 'state'),
             'date': self._date_iso(record[config['date_field']]),
-            'employee': self._employee_payload(record.employee_id),
-            'department': record.department_id.name or '',
+            'employee': self._employee_payload(employee),
+            'department': department.name or '',
             'created_at': self._datetime_iso(record.create_date),
             'updated_at': self._datetime_iso(record.write_date),
             'can_edit': record.state == 'draft',
             'can_download_pdf': bool(config['report']),
+            'officer_only': bool(config['officer_only']),
+            'has_signature': bool(
+                record.signature if 'signature' in record._fields else False
+            ),
         }
+        if 'sender_id' in record._fields:
+            values['sender'] = self._employee_payload(record.sender_id)
+        if 'receiver_id' in record._fields:
+            values['receiver'] = self._employee_payload(record.receiver_id)
 
         if rtype == 'asset-request':
             values.update({
@@ -421,6 +624,32 @@ class ITAssetHomePortalController(http.Controller):
                     'approved_by': record.approved_by_id.name or '',
                 },
             })
+        elif rtype == 'handover':
+            values.update({
+                'asset': self._asset_payload(record.asset_id),
+                'notes': record.notes or '',
+                'accessories': [
+                    self._accessory_payload(accessory)
+                    for accessory in record.accessory_ids
+                ],
+            })
+        elif rtype == 'item-handover':
+            values.update({
+                'notes': record.notes or '',
+                'item_lines': [
+                    self._item_line_payload(line) for line in record.line_ids
+                ],
+                'total_items': record.total_items,
+                'total_consumable_qty': record.total_consumable_qty,
+            })
+        elif rtype == 'asset-return':
+            values.update({
+                'notes': record.notes or '',
+                'return_lines': [
+                    self._return_line_payload(line) for line in record.line_ids
+                ],
+                'total_items': record.total_items,
+            })
         return values
 
     # ------------------------------------------------------------------
@@ -439,6 +668,49 @@ class ITAssetHomePortalController(http.Controller):
             'reason': self._text(line.get('reason'), 255),
             'notes': self._text(line.get('notes')),
         }
+
+    def _accessory_values(self, raw):
+        name = self._text(raw.get('name'), 160)
+        if not name:
+            raise ValidationError(_('Nama aksesori wajib diisi.'))
+        return {
+            'name': name,
+            'quantity': self._number(raw.get('quantity', 1), _('Jumlah')),
+            'condition': self._condition_value(raw.get('condition')),
+            'serial_number': self._text(raw.get('serial_number'), 120),
+        }
+
+    def _item_line_values(self, raw):
+        item_type = self._text(raw.get('item_type'), 16)
+        asset = self._asset_by_id(raw.get('asset_id'))
+        consumable = self._consumable_by_id(raw.get('consumable_id'))
+        if item_type not in ('asset', 'consumable'):
+            item_type = 'asset' if asset else ('consumable' if consumable else '')
+        if item_type == 'asset':
+            if not asset:
+                raise ValidationError(_('Pilih aset untuk baris ini.'))
+            if asset.state == 'retired':
+                raise ValidationError(_('Aset retired tidak dapat diserahterimakan.'))
+            consumable = request.env['it_asset.consumable']
+            quantity = 1.0
+        elif item_type == 'consumable':
+            if not consumable:
+                raise ValidationError(_('Pilih consumable untuk baris ini.'))
+            asset = request.env['it_asset.asset']
+            quantity = self._number(raw.get('quantity', 1), _('Jumlah'))
+        else:
+            raise ValidationError(_('Pilih jenis item.'))
+        return {
+            'item_type': item_type,
+            'asset_id': asset.id if asset else False,
+            'consumable_id': consumable.id if consumable else False,
+            'quantity': quantity,
+            'notes': self._text(raw.get('notes')),
+        }
+
+    def _employee_for_payload(self, payload, key, fallback=None, label=_('Karyawan')):
+        employee = self._employee_by_id(payload.get(key), label)
+        return employee or fallback or request.env['hr.employee']
 
     def _build_values(self, rtype, payload, record=None):
         user = self._session_user()
@@ -536,10 +808,134 @@ class ITAssetHomePortalController(http.Controller):
                 'description': description,
                 'action_taken': self._text(payload.get('action_taken')),
             }
+        elif rtype == 'handover':
+            asset = self._asset_by_id(payload.get('asset_id')) or (
+                record.asset_id if record else request.env['it_asset.asset']
+            )
+            if not asset:
+                raise ValidationError(_('Pilih aset yang akan diserahterimakan.'))
+            sender = self._employee_for_payload(
+                payload,
+                'sender_id',
+                record.sender_id if record else employee,
+                _('Pengirim'),
+            )
+            receiver = self._employee_for_payload(
+                payload,
+                'receiver_id',
+                record.receiver_id if record else request.env['hr.employee'],
+                _('Penerima'),
+            )
+            if not sender:
+                sender = employee
+            if not receiver:
+                raise ValidationError(_('Pilih karyawan penerima.'))
+            values = {
+                'asset_id': asset.id,
+                'sender_id': sender.id,
+                'receiver_id': receiver.id,
+                'handover_date': self._date(payload.get('handover_date')),
+                'notes': self._text(payload.get('notes')),
+            }
+            raw_accessories = payload.get('accessories')
+            if raw_accessories is not None:
+                if not isinstance(raw_accessories, list):
+                    raise ValidationError(_('Daftar aksesori tidak valid.'))
+                if len(raw_accessories) > 50:
+                    raise ValidationError(_('Maksimal 50 aksesori.'))
+                commands = []
+                existing_ids = set(record.accessory_ids.ids) if record else set()
+                for raw_accessory in raw_accessories:
+                    if not isinstance(raw_accessory, dict):
+                        raise ValidationError(_('Baris aksesori tidak valid.'))
+                    accessory_values = self._accessory_values(raw_accessory)
+                    accessory_id = self._int_id(raw_accessory.get('id'))
+                    if accessory_id:
+                        if accessory_id not in existing_ids:
+                            raise ValidationError(
+                                _('Aksesori tidak ditemukan pada dokumen ini.')
+                            )
+                        commands.append((1, accessory_id, accessory_values))
+                    else:
+                        commands.append((0, 0, accessory_values))
+                values['accessory_ids'] = commands
+        elif rtype == 'item-handover':
+            sender = self._employee_for_payload(
+                payload,
+                'sender_id',
+                record.sender_id if record else employee,
+                _('Pengirim'),
+            )
+            receiver = self._employee_for_payload(
+                payload,
+                'receiver_id',
+                record.receiver_id if record else request.env['hr.employee'],
+                _('Penerima'),
+            )
+            if not sender:
+                sender = employee
+            if not receiver:
+                raise ValidationError(_('Pilih karyawan penerima.'))
+            values = {
+                'sender_id': sender.id,
+                'receiver_id': receiver.id,
+                'handover_date': self._date(payload.get('handover_date')),
+                'notes': self._text(payload.get('notes')),
+            }
+            raw_lines = payload.get('lines')
+            if raw_lines is not None:
+                if not isinstance(raw_lines, list):
+                    raise ValidationError(_('Daftar item tidak valid.'))
+                if len(raw_lines) > 100:
+                    raise ValidationError(_('Maksimal 100 baris item.'))
+                commands = []
+                existing_ids = set(record.line_ids.ids) if record else set()
+                for raw_line in raw_lines:
+                    if not isinstance(raw_line, dict):
+                        raise ValidationError(_('Baris item tidak valid.'))
+                    line_values = self._item_line_values(raw_line)
+                    line_id = self._int_id(raw_line.get('id'))
+                    if line_id:
+                        if line_id not in existing_ids:
+                            raise ValidationError(
+                                _('Baris item tidak ditemukan pada dokumen ini.')
+                            )
+                        commands.append((1, line_id, line_values))
+                    else:
+                        commands.append((0, 0, line_values))
+                values['line_ids'] = commands
+        elif rtype == 'asset-return':
+            sender = self._employee_for_payload(
+                payload,
+                'sender_id',
+                record.sender_id if record else employee,
+                _('Pengembali'),
+            )
+            receiver = self._employee_for_payload(
+                payload,
+                'receiver_id',
+                record.receiver_id if record else employee,
+                _('Penerima IT'),
+            )
+            if not sender:
+                sender = employee
+            if not receiver:
+                receiver = employee
+            return_date = (
+                self._date(payload.get('return_date'))
+                if payload.get('return_date')
+                else (record.return_date if record else fields.Date.context_today(request.env.user))
+            )
+            values = {
+                'sender_id': sender.id,
+                'receiver_id': receiver.id,
+                'return_date': return_date,
+                'notes': self._text(payload.get('notes')),
+            }
         else:
             raise ValidationError(_('Jenis formulir tidak dikenal.'))
 
-        if record is None:
+        if record is None and rtype in EMPLOYEE_TYPES:
             values['employee_id'] = employee.id
             if rtype == 'damage-report':
                 values['user_id'] = employee.id
@@ -579,6 +975,15 @@ class ITAssetHomePortalController(http.Controller):
         account_field = request.env['it_asset.account_request']._fields['account_type']
         damage_field = request.env['it_asset.damage_report']._fields['damage_type']
         priority_field = request.env['it_asset.material_request']._fields['priority']
+        condition_field = request.env[
+            'it_asset.handover.accessory'
+        ]._fields['condition']
+        item_type_field = request.env[
+            'it_asset.item.handover.line'
+        ]._fields['item_type']
+        return_type_field = request.env[
+            'it_asset.asset_return.line'
+        ]._fields['item_type']
         return self._json({
             'app_name': 'IT Self Service',
             'company': request.env.company.name or 'IT Support',
@@ -602,12 +1007,25 @@ class ITAssetHomePortalController(http.Controller):
                     {'value': value, 'label': label}
                     for value, label in priority_field.selection
                 ],
+                'conditions': [
+                    {'value': value, 'label': label}
+                    for value, label in condition_field.selection
+                ],
+                'item_types': [
+                    {'value': value, 'label': label}
+                    for value, label in item_type_field.selection
+                ],
+                'return_item_types': [
+                    {'value': value, 'label': label}
+                    for value, label in return_type_field.selection
+                ],
             },
             'types': [
                 {
                     'value': key,
                     'label': config['label'],
                     'submittable': config['submittable'],
+                    'officer_only': config['officer_only'],
                 }
                 for key, config in TYPE_CONFIG.items()
             ],
@@ -778,15 +1196,18 @@ class ITAssetHomePortalController(http.Controller):
         offset = self._int_query('offset', 0, minimum=0, maximum=10000)
         if rtype != 'all' and rtype not in TYPE_CONFIG:
             return self._error('invalid_type', _('Jenis formulir tidak dikenal.'), 400)
-        if scope == 'all' and not self._is_officer(user):
+        is_officer = self._is_officer(user)
+        if scope == 'all' and not is_officer:
             return self._error('forbidden', _('Akses khusus IT Officer.'), 403)
 
-        selected_types = [rtype] if rtype != 'all' else list(PHASE1_TYPES)
+        selected_types = [rtype] if rtype != 'all' else list(
+            ALL_TYPES if is_officer else EMPLOYEE_TYPES
+        )
         counts = {}
         all_items = []
         for key in selected_types:
             config = TYPE_CONFIG[key]
-            domain = [] if scope == 'all' else self._own_domain(user)
+            domain = self._scope_domain(key, user, scope)
             model = request.env[config['model']]
             counts[key] = model.search_count(domain)
             fetch_limit = limit + offset if rtype == 'all' else limit
@@ -843,15 +1264,21 @@ class ITAssetHomePortalController(http.Controller):
     )
     @api_route
     def create_request(self, rtype, **kwargs):
-        error = self._guard(auth=True, employee=True, csrf=True)
-        if error:
-            return error
-        if rtype not in PHASE1_TYPES:
+        config = TYPE_CONFIG.get(rtype)
+        if not config:
             return self._error(
                 'invalid_type',
-                _('Formulir ini belum tersedia di portal.'),
+                _('Jenis formulir tidak dikenal.'),
                 400,
             )
+        error = self._guard(
+            auth=True,
+            employee=True,
+            officer=config['officer_only'],
+            csrf=True,
+        )
+        if error:
+            return error
         payload = self._payload()
         if payload is None:
             return self._error('invalid_json', _('Format permintaan tidak valid.'), 400)
@@ -867,15 +1294,21 @@ class ITAssetHomePortalController(http.Controller):
     )
     @api_route
     def update_request(self, rtype, record_id, **kwargs):
-        error = self._guard(auth=True, employee=True, csrf=True)
-        if error:
-            return error
-        if rtype not in PHASE1_TYPES:
+        config = TYPE_CONFIG.get(rtype)
+        if not config:
             return self._error(
                 'invalid_type',
-                _('Formulir ini belum tersedia di portal.'),
+                _('Jenis formulir tidak dikenal.'),
                 400,
             )
+        error = self._guard(
+            auth=True,
+            employee=True,
+            officer=config['officer_only'],
+            csrf=True,
+        )
+        if error:
+            return error
         payload = self._payload()
         if payload is None:
             return self._error('invalid_json', _('Format permintaan tidak valid.'), 400)
@@ -897,7 +1330,8 @@ class ITAssetHomePortalController(http.Controller):
         error = self._guard(auth=True, employee=True, csrf=True)
         if error:
             return error
-        if rtype not in PHASE1_TYPES or not TYPE_CONFIG[rtype]['submittable']:
+        config = TYPE_CONFIG.get(rtype)
+        if not config or not config['submittable']:
             return self._error(
                 'invalid_type',
                 _('Jenis formulir ini tidak memiliki proses kirim.'),
@@ -920,6 +1354,219 @@ class ITAssetHomePortalController(http.Controller):
             )
         record.action_submit()
         return self._json(self._serialize_detail(record, rtype))
+
+    # ------------------------------------------------------------------
+    # Officer actions and signatures
+    # ------------------------------------------------------------------
+    @http.route(
+        '/ui/api/home/requests/<string:rtype>/<int:record_id>/sign',
+        type='http',
+        auth='public',
+        methods=['POST'],
+        csrf=False,
+    )
+    @api_route
+    def sign_request(self, rtype, record_id, **kwargs):
+        if rtype not in OFFICER_TYPES:
+            return self._error(
+                'invalid_type',
+                _('Dokumen ini tidak memiliki proses tanda tangan.'),
+                400,
+            )
+        error = self._guard(auth=True, employee=True, officer=True, csrf=True)
+        if error:
+            return error
+        payload = self._payload()
+        if payload is None:
+            return self._error('invalid_json', _('Format permintaan tidak valid.'), 400)
+        signature = self._signature_value(payload)
+        record, error = self._get_record(rtype, record_id)
+        if error:
+            return error
+        if record.state != 'draft':
+            return self._error(
+                'invalid_state',
+                _('Hanya dokumen draft yang dapat ditandatangani.'),
+                400,
+            )
+        record.write({'signature': signature})
+        if rtype in ('handover', 'item-handover'):
+            record.action_sign()
+        elif rtype == 'asset-return':
+            record.action_confirm()
+        return self._json(self._serialize_detail(record, rtype))
+
+    @http.route(
+        '/ui/api/home/requests/<string:rtype>/<int:record_id>/action',
+        type='http',
+        auth='public',
+        methods=['POST'],
+        csrf=False,
+    )
+    @api_route
+    def request_action(self, rtype, record_id, **kwargs):
+        error = self._guard(auth=True, employee=True, officer=True, csrf=True)
+        if error:
+            return error
+        if rtype in OFFICER_TYPES:
+            return self._error(
+                'invalid_type',
+                _('Gunakan aksi tanda tangan untuk dokumen ini.'),
+                400,
+            )
+        payload = self._payload()
+        if payload is None:
+            return self._error('invalid_json', _('Format permintaan tidak valid.'), 400)
+        action = self._text(payload.get('action'), 24)
+        actions = {
+            'asset-request': {
+                'approve': 'action_approve',
+                'reject': 'action_reject',
+                'fulfill': 'action_fulfill',
+            },
+            'account-request': {
+                'approve': 'action_approve',
+                'reject': 'action_reject',
+                'fulfill': 'action_fulfill',
+            },
+            'material-request': {
+                'approve': 'action_approve',
+                'reject': 'action_reject',
+            },
+            'damage-report': {
+                'confirm': 'action_confirm',
+                'resolve': 'action_resolve',
+            },
+        }
+        method_name = actions.get(rtype, {}).get(action)
+        if not method_name:
+            return self._error(
+                'invalid_action',
+                _('Aksi tidak valid untuk dokumen ini.'),
+                400,
+            )
+        record, error = self._get_record(rtype, record_id)
+        if error:
+            return error
+        getattr(record, method_name)()
+        return self._json(self._serialize_detail(record, rtype))
+
+    @http.route(
+        '/ui/api/home/requests/asset-return/<int:record_id>/load-items',
+        type='http',
+        auth='public',
+        methods=['POST'],
+        csrf=False,
+    )
+    @api_route
+    def load_return_items(self, record_id, **kwargs):
+        error = self._guard(auth=True, employee=True, officer=True, csrf=True)
+        if error:
+            return error
+        record, error = self._get_record('asset-return', record_id)
+        if error:
+            return error
+        if record.state != 'draft':
+            return self._error(
+                'invalid_state',
+                _('Item hanya dapat dimuat pada draft pengembalian.'),
+                400,
+            )
+        record.action_load_items()
+        return self._json(self._serialize_detail(record, 'asset-return'))
+
+    @http.route(
+        '/ui/api/home/requests/asset-return/<int:record_id>/lines',
+        type='http',
+        auth='public',
+        methods=['POST'],
+        csrf=False,
+    )
+    @api_route
+    def update_return_lines(self, record_id, **kwargs):
+        error = self._guard(auth=True, employee=True, officer=True, csrf=True)
+        if error:
+            return error
+        payload = self._payload()
+        if payload is None:
+            return self._error('invalid_json', _('Format permintaan tidak valid.'), 400)
+        raw_lines = payload.get('lines')
+        if not isinstance(raw_lines, list):
+            return self._error('invalid_lines', _('Daftar item tidak valid.'), 400)
+        if len(raw_lines) > 100:
+            return self._error('too_many_lines', _('Maksimal 100 baris item.'), 400)
+        record, error = self._get_record('asset-return', record_id)
+        if error:
+            return error
+        if record.state != 'draft':
+            return self._error(
+                'invalid_state',
+                _('Item hanya dapat diubah pada draft pengembalian.'),
+                400,
+            )
+        existing_ids = set(record.line_ids.ids)
+        for raw_line in raw_lines:
+            if not isinstance(raw_line, dict):
+                raise ValidationError(_('Baris item tidak valid.'))
+            line_id = self._int_id(raw_line.get('id'))
+            if not line_id or line_id not in existing_ids:
+                raise ValidationError(_('Baris item tidak ditemukan pada dokumen ini.'))
+            line = record.line_ids.filtered(lambda item: item.id == line_id)
+            line_values = {}
+            if 'condition' in raw_line:
+                line_values['condition'] = self._condition_value(
+                    raw_line.get('condition')
+                )
+            if 'notes' in raw_line:
+                line_values['notes'] = self._text(raw_line.get('notes'))
+            if line_values:
+                line.write(line_values)
+        return self._json(self._serialize_detail(record, 'asset-return'))
+
+    @http.route(
+        '/ui/api/home/requests/material-request/<int:record_id>/fulfill',
+        type='http',
+        auth='public',
+        methods=['POST'],
+        csrf=False,
+    )
+    @api_route
+    def fulfill_material_request(self, record_id, **kwargs):
+        error = self._guard(auth=True, employee=True, officer=True, csrf=True)
+        if error:
+            return error
+        payload = self._payload()
+        if payload is None:
+            return self._error('invalid_json', _('Format permintaan tidak valid.'), 400)
+        raw_lines = payload.get('lines')
+        if not isinstance(raw_lines, list):
+            return self._error('invalid_lines', _('Daftar item tidak valid.'), 400)
+        record, error = self._get_record('material-request', record_id)
+        if error:
+            return error
+        action = record.action_fulfill()
+        wizard = request.env[
+            'it_asset.material_request.fulfill.wizard'
+        ].browse(action.get('res_id')).exists()
+        if not wizard:
+            raise UserError(_('Wizard fulfillment tidak dapat dibuat.'))
+        wanted = {}
+        for raw_line in raw_lines:
+            if not isinstance(raw_line, dict):
+                raise ValidationError(_('Baris fulfillment tidak valid.'))
+            line_id = self._int_id(raw_line.get('id'))
+            if not line_id:
+                raise ValidationError(_('Baris material tidak valid.'))
+            wanted[line_id] = self._non_negative(
+                raw_line.get('qty_to_fulfill', 0),
+                _('Jumlah fulfillment'),
+            )
+        for wizard_line in wizard.line_ids:
+            wizard_line.qty_to_fulfill = wanted.get(
+                wizard_line.line_id.id, 0.0
+            )
+        wizard.action_confirm()
+        return self._json(self._serialize_detail(record, 'material-request'))
 
     # ------------------------------------------------------------------
     # PDF

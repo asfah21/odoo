@@ -28,7 +28,13 @@ export function stateTone(state: string): string {
     if (state === 'draft') return 'pending';
     if (state === 'submitted') return 'assigned';
     if (state === 'approved' || state === 'partially_fulfilled') return 'in_progress';
-    if (state === 'fulfilled' || state === 'signed' || state === 'confirmed' || state === 'resolved') {
+    if (
+        state === 'fulfilled' ||
+        state === 'signed' ||
+        state === 'confirmed' ||
+        state === 'resolved' ||
+        state === 'returned'
+    ) {
         return 'resolved';
     }
     if (state === 'rejected') return 'cancelled';
@@ -52,6 +58,7 @@ export function stateLabel(
         signed: 'Ditandatangani',
         confirmed: 'Dikonfirmasi',
         resolved: 'Selesai',
+        returned: 'Dikembalikan',
         rejected: 'Ditolak',
     };
     return labels[state] || fallback || state;

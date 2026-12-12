@@ -2,7 +2,10 @@ export type RequestType =
     | 'asset-request'
     | 'account-request'
     | 'material-request'
-    | 'damage-report';
+    | 'damage-report'
+    | 'handover'
+    | 'item-handover'
+    | 'asset-return';
 
 export interface Choice {
     value: string;
@@ -23,11 +26,15 @@ export interface HomeConfig {
         account_types: Choice[];
         damage_types: Choice[];
         priorities: Choice[];
+        conditions: Choice[];
+        item_types: Choice[];
+        return_item_types: Choice[];
     };
     types: {
         value: RequestType;
         label: string;
         submittable: boolean;
+        officer_only: boolean;
     }[];
 }
 
@@ -90,6 +97,56 @@ export interface MaterialLine {
     fulfillment_status_label?: string;
 }
 
+export interface AccessoryLine {
+    id: number;
+    name: string;
+    quantity: number;
+    condition: string;
+    condition_label: string;
+    serial_number: string;
+}
+
+export interface ItemHandoverLine {
+    id: number;
+    item_type: string;
+    item_type_label: string;
+    asset: AssetInfo | null;
+    consumable: {
+        id: number;
+        label: string;
+        name: string;
+        qty_available: number;
+        uom: string;
+    } | null;
+    quantity: number;
+    notes: string;
+    item_display: string;
+    qty_available: number;
+    uom: string;
+}
+
+export interface AssetReturnLine {
+    id: number;
+    item_type: string;
+    item_type_label: string;
+    asset: AssetInfo | null;
+    consumable: {
+        id: number;
+        label: string;
+        name: string;
+        qty_available: number;
+        uom: string;
+    } | null;
+    name: string;
+    quantity: number;
+    condition: string;
+    condition_label: string;
+    serial_number: string;
+    notes: string;
+    source_type: string;
+    source_reference: string;
+}
+
 export interface RequestListItem {
     type: RequestType;
     type_label: string;
@@ -118,6 +175,15 @@ export interface RequestDetail {
     updated_at: string | false;
     can_edit: boolean;
     can_download_pdf: boolean;
+    officer_only?: boolean;
+    has_signature?: boolean;
+    sender?: Employee | null;
+    receiver?: Employee | null;
+    accessories?: AccessoryLine[];
+    item_lines?: ItemHandoverLine[];
+    return_lines?: AssetReturnLine[];
+    total_items?: number;
+    total_consumable_qty?: number;
     category?: { id: number; name: string } | null;
     reason?: string;
     account_type?: string;
@@ -285,6 +351,72 @@ export function submitRequest(type: RequestType, id: number): Promise<RequestDet
     return request<RequestDetail>(
         `/requests/${type}/${id}/submit`,
         { method: 'POST', body: JSON.stringify({}) },
+        { csrf: true },
+    );
+}
+
+export function signRequest(
+    type: RequestType,
+    id: number,
+    signature: string,
+): Promise<RequestDetail> {
+    return request<RequestDetail>(
+        `/requests/${type}/${id}/sign`,
+        {
+            method: 'POST',
+            body: JSON.stringify({ signature }),
+        },
+        { csrf: true },
+    );
+}
+
+export function requestAction(
+    type: RequestType,
+    id: number,
+    action: string,
+): Promise<RequestDetail> {
+    return request<RequestDetail>(
+        `/requests/${type}/${id}/action`,
+        {
+            method: 'POST',
+            body: JSON.stringify({ action }),
+        },
+        { csrf: true },
+    );
+}
+
+export function loadReturnItems(id: number): Promise<RequestDetail> {
+    return request<RequestDetail>(
+        `/requests/asset-return/${id}/load-items`,
+        { method: 'POST', body: JSON.stringify({}) },
+        { csrf: true },
+    );
+}
+
+export function updateReturnLines(
+    id: number,
+    lines: { id: number; condition?: string; notes?: string }[],
+): Promise<RequestDetail> {
+    return request<RequestDetail>(
+        `/requests/asset-return/${id}/lines`,
+        {
+            method: 'POST',
+            body: JSON.stringify({ lines }),
+        },
+        { csrf: true },
+    );
+}
+
+export function fulfillMaterialRequest(
+    id: number,
+    lines: { id: number; qty_to_fulfill: number }[],
+): Promise<RequestDetail> {
+    return request<RequestDetail>(
+        `/requests/material-request/${id}/fulfill`,
+        {
+            method: 'POST',
+            body: JSON.stringify({ lines }),
+        },
         { csrf: true },
     );
 }

@@ -9,9 +9,10 @@ Modul ini bergantung pada `it_asset` dan menyediakan:
 - API JSON `/ui/api/home/*`
 - empat formulir karyawan: permintaan aset, permintaan akun, permintaan
   material, dan laporan kerusakan
-- riwayat, detail, draft, submit, dan PDF untuk formulir tersebut
+- formulir officer: Handover Aset, Serah Terima Item, dan Pengembalian Aset
+- riwayat, detail, draft, submit, signature, approval action, fulfillment,
+  dan PDF
 
-Formulir Handover, Item Handover, dan Asset Return adalah fase berikutnya.
 Ticket publik tetap berada di aplikasi `it_asset_ticketing_portal` dan tidak
 diubah oleh modul ini.
 
@@ -32,8 +33,13 @@ Material Request (`it_asset.action_report_material_request`).
 
 ## Build frontend
 
+Jika folder frontend dimiliki root, ubah ownership-nya dulu agar `npm install`
+tidak gagal `EACCES`:
+
 ```bash
-cd frontend/home
+sudo chown -R "$(id -un)":"$(id -gn)" /opt/odoo/frontend/home
+cd /opt/odoo/frontend/home
+node -v   # disarankan Node.js 20+
 npm install
 npm run build
 ```
@@ -42,7 +48,9 @@ Salin hasil build ke static module:
 
 ```bash
 sudo mkdir -p /opt/odoo/addons/it_asset_home_portal/static/home
-sudo rsync -a --delete /opt/odoo/frontend/home/build/ \
+sudo rsync -a --delete \
+  --exclude='.gitkeep' --exclude='.gitignore' \
+  /opt/odoo/frontend/home/build/ \
   /opt/odoo/addons/it_asset_home_portal/static/home/
 sudo chmod -R a+rX /opt/odoo/addons/it_asset_home_portal/static/home
 ```
@@ -90,14 +98,22 @@ Semua endpoint memakai prefix `/ui/api/home`.
 | POST | `/requests/<type>` | Buat dokumen |
 | PATCH/PUT | `/requests/<type>/<id>` | Ubah draft |
 | POST | `/requests/<type>/<id>/submit` | Kirim draft |
+| POST | `/requests/<type>/<id>/sign` | Tanda tangan handover/return |
+| POST | `/requests/<type>/<id>/action` | Approve/reject/confirm/resolve |
+| POST | `/requests/asset-return/<id>/load-items` | Muat aset/aksesori aktif |
+| POST | `/requests/asset-return/<id>/lines` | Simpan kondisi/catatan item |
+| POST | `/requests/material-request/<id>/fulfill` | Fulfillment material |
 | GET | `/requests/<type>/<id>/pdf` | Unduh PDF |
 
-`type` yang tersedia di fase 1:
+`type` yang tersedia:
 
 - `asset-request`
 - `account-request`
 - `material-request`
 - `damage-report`
+- `handover` (officer)
+- `item-handover` (officer)
+- `asset-return` (officer)
 
 ### CSRF
 
@@ -121,11 +137,14 @@ Semua error API mengembalikan bentuk berikut:
 Status yang dipakai: `400` validasi, `401` belum login, `403` akses/CSRF,
 `404` dokumen tidak ditemukan, `500` kesalahan server.
 
-## Batasan fase 1
+## Batasan saat ini
 
-- Formulir officer (Handover, Item Handover, Asset Return) belum diaktifkan.
 - Export Excel belum diekspos ke portal.
-- Baris material yang sudah tersimpan tidak dapat dihapus dari portal karena
-  ACL `unlink` karyawan memang tidak diberikan; baris baru bisa dihapus sebelum
-  disimpan.
+- Baris material/aksesori/item yang sudah tersimpan tidak dapat dihapus dari
+  portal karena ACL `unlink` karyawan/officer memang tidak diberikan; baris
+  baru bisa dihapus sebelum disimpan.
+- Asset Return memuat aset aktif dan aksesori sumber. Penambahan consumable
+  manual dari portal belum disediakan; gunakan smart button/Item Handover atau
+  backend Odoo untuk consumable.
+- Signature disimpan sebagai binary base64 pada field signature yang sudah ada.
 - Verifikasi runtime penuh memerlukan instance Odoo 18 dan wkhtmltopdf.

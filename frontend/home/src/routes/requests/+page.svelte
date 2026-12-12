@@ -14,8 +14,9 @@
     import { formatDate, stateLabel, stateTone } from '$lib/format';
 
     type Tab = RequestType | 'all';
+    type Scope = 'mine' | 'all';
 
-    const tabs: { value: Tab; label: string }[] = [
+    const employeeTabs: { value: Tab; label: string }[] = [
         { value: 'all', label: 'Semua' },
         { value: 'asset-request', label: 'Aset' },
         { value: 'account-request', label: 'Akun' },
@@ -23,20 +24,46 @@
         { value: 'damage-report', label: 'Kerusakan' },
     ];
 
+    const officerTabs: { value: Tab; label: string }[] = [
+        { value: 'handover', label: 'Handover' },
+        { value: 'item-handover', label: 'Item' },
+        { value: 'asset-return', label: 'Return' },
+    ];
+
     let loading = true;
     let error = '';
     let items: RequestListItem[] = [];
     let counts: Partial<Record<RequestType, number>> = {};
     let filter: Tab = 'all';
+    let scope: Scope = 'mine';
 
+    $: tabs = $session.is_officer
+        ? [...employeeTabs, ...officerTabs]
+        : employeeTabs;
     $: filtered = filter === 'all' ? items : items.filter((item) => item.type === filter);
     $: total = Object.values(counts).reduce((sum, count) => sum + (count || 0), 0);
+    $: pageTitle = scope === 'all' ? 'Antrean dokumen' : 'Aktivitas saya';
+    $: pageLede =
+        scope === 'all'
+            ? 'Semua dokumen yang masuk ke meja IT, termasuk permintaan karyawan dan dokumen officer.'
+            : 'Semua draft dan permintaan yang Anda buat lewat portal, dalam satu tempat.';
 
     onMount(async () => {
         const state = await requireSession(`${base}/requests`);
         if (!state.authenticated) return;
+        scope = state.is_officer ? 'all' : 'mine';
+        await loadRequests();
+    });
+
+    async function loadRequests() {
+        loading = true;
+        error = '';
         try {
-            const response = await listRequests({ type: 'all', limit: 50 });
+            const response = await listRequests({
+                type: 'all',
+                scope,
+                limit: 50,
+            });
             items = response.items;
             counts = response.counts;
         } catch (err) {
@@ -48,7 +75,14 @@
         } finally {
             loading = false;
         }
-    });
+    }
+
+    function changeScope(next: Scope) {
+        if (scope === next) return;
+        scope = next;
+        filter = 'all';
+        loadRequests();
+    }
 
     function openItem(item: RequestListItem) {
         goto(`${base}/requests/${item.type}/${item.id}`);
@@ -74,10 +108,8 @@
             <span>Aktivitas</span>
         </nav>
         <p class="eyebrow">Riwayat dokumen</p>
-        <h1>Aktivitas saya</h1>
-        <p class="page-head-lede">
-            Semua draft dan permintaan yang Anda buat lewat portal, dalam satu tempat.
-        </p>
+        <h1>{pageTitle}</h1>
+        <p class="page-head-lede">{pageLede}</p>
     </div>
 </section>
 
@@ -100,7 +132,29 @@
                 </button>
             {/each}
         </div>
-        <p class="toolbar-total">{total} dokumen</p>
+        <div class="toolbar-right">
+            {#if $session.is_officer}
+                <div class="scope-toggle" role="group" aria-label="Cakupan dokumen">
+                    <button
+                        type="button"
+                        class="scope-option"
+                        class:active={scope === 'mine'}
+                        on:click={() => changeScope('mine')}
+                    >
+                        Milik saya
+                    </button>
+                    <button
+                        type="button"
+                        class="scope-option"
+                        class:active={scope === 'all'}
+                        on:click={() => changeScope('all')}
+                    >
+                        Semua
+                    </button>
+                </div>
+            {/if}
+            <p class="toolbar-total">{total} dokumen</p>
+        </div>
     </div>
 
     {#if loading}
