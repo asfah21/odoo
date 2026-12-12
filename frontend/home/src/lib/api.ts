@@ -59,6 +59,7 @@ export interface SessionInfo {
     is_officer: boolean;
     is_manager: boolean;
     csrf_token: string | false;
+    db: string;
 }
 
 export interface LookupOption {

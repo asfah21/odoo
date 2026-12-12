@@ -204,7 +204,7 @@
                     </span>
                 </a>
             {:else}
-                <a class="quick-row" href="/web/login?redirect=%2Fui%2Fhome%2Frequests">
+                <a class="quick-row" href="/ui/home/login?redirect=%2Fui%2Fhome%2Frequests">
                     <span class="quick-mark" aria-hidden="true">→</span>
                     <span>
                         <strong>Masuk ke portal</strong>
@@ -272,7 +272,7 @@
         {#if !$session.authenticated}
             <div class="panel-empty">
                 <p>Masuk dengan akun Odoo untuk melihat draft dan status formulir Anda.</p>
-                <a class="btn btn-secondary btn-sm" href="/web/login?redirect=%2Fui%2Fhome%2Frequests">
+                <a class="btn btn-secondary btn-sm" href="/ui/home/login?redirect=%2Fui%2Fhome%2Frequests">
                     Masuk ke portal
                 </a>
             </div>

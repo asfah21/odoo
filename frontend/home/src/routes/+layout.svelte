@@ -20,7 +20,8 @@
     $: onHome = path === base;
     $: onRequests = path.startsWith(`${base}/requests`);
     $: onForms = path.startsWith(`${base}/forms`);
-    $: loginHref = `/web/login?redirect=${encodeURIComponent(
+    $: isLogin = path === `${base}/login`;
+    $: loginHref = `/ui/home/login?redirect=${encodeURIComponent(
         safeRedirectPath(`${$page.url.pathname}${$page.url.search}`),
     )}`;
 </script>
@@ -29,9 +30,12 @@
     <title>IT Self Service</title>
 </svelte:head>
 
-<a class="skip-link" href="#main">Lewati ke konten</a>
+{#if !isLogin}
+    <a class="skip-link" href="#main">Lewati ke konten</a>
+{/if}
 
 <div class="flex min-h-screen flex-col">
+    {#if !isLogin}
     <header class="site-head">
         <div class="frame site-head-inner portal-head">
             <a class="brand" href="{base}/" aria-label="IT Self Service, ke beranda">
@@ -76,7 +80,7 @@
                         Keluar
                     </button>
                 {:else}
-                    <a class="btn btn-mint btn-sm" href={loginHref}>Masuk Odoo</a>
+                    <a class="btn btn-mint btn-sm" href={loginHref}>Masuk</a>
                 {/if}
             </div>
         </div>
@@ -92,11 +96,13 @@
             </div>
         </div>
     {/if}
+    {/if}
 
     <main id="main" class="flex-1">
         <slot />
     </main>
 
+    {#if !isLogin}
     <footer class="site-foot">
         <div class="frame site-foot-inner">
             <a class="foot-brand" href="{base}/">
@@ -113,4 +119,5 @@
             <p class="foot-note">Layanan IT • PT GSI Site Wolo</p>
         </div>
     </footer>
+    {/if}
 </div>

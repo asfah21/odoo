@@ -9,6 +9,7 @@ export interface SessionState {
     is_officer: boolean;
     is_manager: boolean;
     csrf_token: string | false;
+    db: string;
     error: string;
 }
 
@@ -20,6 +21,7 @@ const emptyState: SessionState = {
     is_officer: false,
     is_manager: false,
     csrf_token: false,
+    db: '',
     error: '',
 };
 
@@ -38,6 +40,7 @@ function applyInfo(info: SessionInfo): SessionState {
         is_officer: info.is_officer,
         is_manager: info.is_manager,
         csrf_token: info.csrf_token,
+        db: info.db || '',
         error: '',
     };
 }
@@ -84,7 +87,9 @@ export function safeRedirectPath(path?: string): string {
 export function redirectToLogin(path?: string): void {
     if (typeof window === 'undefined') return;
     const target = safeRedirectPath(path);
-    window.location.assign(`/web/login?redirect=${encodeURIComponent(target)}`);
+    window.location.assign(
+        `/ui/home/login?redirect=${encodeURIComponent(target)}`,
+    );
 }
 
 export async function requireSession(path?: string): Promise<SessionState> {

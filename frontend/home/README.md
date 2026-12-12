@@ -18,8 +18,10 @@ Vite mem-proxy:
 - `/web` → Odoo, agar login/logout Odoo bekerja saat development
 - `/ui/ticket` → Odoo, agar tombol tiket menuju aplikasi helpdesk publik
 
-Tidak ada halaman password sendiri. Formulir internal mengarahkan ke
-`/web/login?redirect=...` dan kembali ke halaman yang diminta.
+Formulir internal mengarahkan ke halaman login Svelte `/ui/home/login`.
+Halaman itu mengirim kredensial ke endpoint Odoo `/ui/api/home/login`; Odoo
+tetap menangani autentikasi, CSRF, session, dan MFA. `/web/login` default Odoo
+tetap tersedia.
 
 ## Iterasi UI tanpa build/deploy
 
@@ -101,7 +103,8 @@ dan fallback route SvelteKit untuk halaman dalam.
 
 ## Routes
 
-- `/ui/home` — menu utama publik
+- `/ui/home` - menu utama publik
+- `/ui/home/login` - login portal
 - `/ui/home/forms/asset-request`
 - `/ui/home/forms/account-request`
 - `/ui/home/forms/material-request`

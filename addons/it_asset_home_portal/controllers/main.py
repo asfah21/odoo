@@ -7,9 +7,10 @@ import re
 from datetime import date, datetime, timezone
 from functools import wraps
 from pathlib import Path
+from urllib.parse import urlencode
 
 from odoo import _, fields, http
-from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.exceptions import AccessDenied, AccessError, UserError, ValidationError
 from odoo.http import request
 
 _logger = logging.getLogger(__name__)
@@ -461,6 +462,7 @@ class ITAssetHomePortalController(http.Controller):
 
     def _session_payload(self):
         user = self._session_user()
+        db = request.db or request.session.db or ''
         if not user:
             return {
                 'authenticated': False,
@@ -468,7 +470,8 @@ class ITAssetHomePortalController(http.Controller):
                 'employee': None,
                 'is_officer': False,
                 'is_manager': False,
-                'csrf_token': False,
+                'csrf_token': request.csrf_token(),
+                'db': db,
             }
         employee = self._employee(user)
         return {
@@ -478,6 +481,7 @@ class ITAssetHomePortalController(http.Controller):
             'is_officer': self._is_officer(user),
             'is_manager': user.has_group('it_asset.group_it_asset_manager'),
             'csrf_token': request.csrf_token(),
+            'db': db,
         }
 
     # ------------------------------------------------------------------
@@ -1041,16 +1045,94 @@ class ITAssetHomePortalController(http.Controller):
             ],
         })
 
+    def _safe_portal_path(self, value):
+        if not isinstance(value, str):
+            return '/ui/home'
+        if not value.startswith('/ui/home'):
+            return '/ui/home'
+        if value.startswith('/ui/home/login'):
+            return '/ui/home'
+        if '..' in value or '\\' in value or '\r' in value or '\n' in value:
+            return '/ui/home'
+        return value
+
+    def _login_error(self, code, redirect):
+        return request.redirect(
+            '/ui/home/login?' + urlencode({
+                'error': code,
+                'redirect': redirect,
+            }),
+            303,
+        )
+
+    @http.route(
+        '/ui/api/home/login',
+        type='http',
+        auth='none',
+        methods=['GET', 'POST'],
+        csrf=True,
+    )
+    def portal_login(self, **kwargs):
+        redirect = self._safe_portal_path(request.params.get('redirect'))
+        if request.httprequest.method == 'GET':
+            return request.redirect(
+                '/ui/home/login?' + urlencode({'redirect': redirect}),
+                303,
+            )
+
+        from odoo.addons.web.controllers.utils import (
+            _get_login_redirect_url,
+            ensure_db,
+        )
+
+        ensure_db(
+            redirect='/ui/home/login?' + urlencode({
+                'error': 'db',
+                'redirect': redirect,
+            })
+        )
+
+        login = self._text(request.params.get('login'), 120)
+        password = request.params.get('password') or ''
+        if not login or not password:
+            return self._login_error('invalid', redirect)
+
+        try:
+            auth_info = request.session.authenticate(
+                request.db,
+                {
+                    'login': login,
+                    'password': password,
+                    'type': 'password',
+                },
+            )
+        except AccessDenied:
+            return self._login_error('invalid', redirect)
+        except Exception:
+            _logger.exception('IT Asset Home Portal login failure')
+            return self._login_error('error', redirect)
+
+        if not auth_info or not auth_info.get('uid'):
+            return self._login_error('invalid', redirect)
+
+        return request.redirect(
+            _get_login_redirect_url(auth_info['uid'], redirect=redirect),
+            303,
+        )
+
     @http.route(
         '/ui/api/home/session',
         type='http',
         auth='public',
         methods=['GET'],
         csrf=False,
-        save_session=False,
     )
     @api_route
     def session(self, **kwargs):
+        # Persist the anonymous session before issuing a CSRF token for the
+        # custom login form. Without touch(), Odoo may issue a token without
+        # storing the matching session id.
+        request.session.touch()
         return self._json(self._session_payload())
 
     # ------------------------------------------------------------------

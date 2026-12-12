@@ -12,17 +12,21 @@ Modul ini bergantung pada `it_asset` dan menyediakan:
 - formulir officer: Handover Aset, Serah Terima Item, dan Pengembalian Aset
 - riwayat, detail, draft, submit, signature, approval action, fulfillment,
   PDF, dan Excel
-- tampilan login Odoo yang diselaraskan dengan visual portal
+- login Svelte khusus portal di `/ui/home/login`
 
 Ticket publik tetap berada di aplikasi `it_asset_ticketing_portal` dan tidak
 diubah oleh modul ini.
 
 ## Login page
 
-`/web/login` tetap menjadi halaman autentikasi resmi Odoo. Modul ini hanya
-mengubah presentasinya lewat inheritance `web.login_layout` dan `web.login`;
-form, CSRF token, redirect, database selector, dan dukungan 2FA tetap standar.
-Login page menggunakan font dan warna yang sama dengan `/ui/home`.
+- `/ui/home/login` adalah halaman login Svelte untuk portal.
+- `/web/login` tetap menjadi halaman login Odoo default dan tidak diubah.
+- Form Svelte mengirim POST ke `/ui/api/home/login` dengan CSRF token.
+- Endpoint Odoo memakai `request.session.authenticate()` dan
+  `_get_login_redirect_url()`, sehingga password, MFA/2FA, dan session rotation
+  tetap ditangani Odoo.
+- Password tidak disimpan di browser/localStorage dan tidak dicatat di log.
+- Redirect hanya diizinkan ke path `/ui/home...`.
 
 ## Install
 
@@ -39,8 +43,9 @@ odoo-bin -d <db> -u it_asset,it_asset_home_portal --stop-after-init
 Upgrade `it_asset` diperlukan karena modul ini memakai report PDF baru untuk
 Material Request (`it_asset.action_report_material_request`).
 
-Setelah mengubah template login atau asset frontend, upgrade modul dan
-restart Odoo agar QWeb view serta bundle CSS baru dimuat.
+Setelah mengubah route login/backend atau asset frontend, upgrade modul dan
+restart Odoo. Migration `18.0.1.2.0` menonaktifkan view login theme lama
+otomatis saat upgrade.
 
 ## Build frontend
 
@@ -86,15 +91,17 @@ npm run dev:host
 ```
 
 Vite mem-proxy `/ui/api`, `/web`, dan `/ui/ticket` ke Odoo (`ODOO_URL`,
-default `http://localhost:8069`). Login memakai halaman Odoo, jadi tidak ada
-form password terpisah. Perubahan UI langsung hot-reload tanpa build/copy
-ke `static/home`; build hanya diperlukan saat release production.
+default `http://localhost:8069`). Login portal memakai `/ui/home/login`
+(Svelte) yang memanggil endpoint autentikasi Odoo. Perubahan UI langsung
+hot-reload tanpa build/copy ke `static/home`; build hanya diperlukan saat
+release production.
 
 ## Access model
 
 - `/ui/home` dan `/ui/ticket` publik.
 - Formulir internal memerlukan sesi Odoo.
-- Redirect login: `/web/login?redirect=/ui/home/forms/<form>`.
+- Redirect login: `/ui/home/login?redirect=/ui/home/forms/<form>`.
+- Login default Odoo tetap di `/web/login`.
 - Logout: `/web/session/logout?redirect=/ui/home`.
 - Nama pemohon diambil dari `request.env.user.employee_id`; tidak ada dropdown
   karyawan bebas untuk form karyawan.
@@ -106,7 +113,8 @@ Semua endpoint memakai prefix `/ui/api/home`.
 
 | Method | Path | Keterangan |
 | --- | --- | --- |
-| GET | `/session` | Status sesi, employee, role, CSRF token |
+| GET | `/session` | Status sesi, employee, role, CSRF token, database |
+| POST | `/login` | Login portal, meneruskan autentikasi ke Odoo |
 | GET | `/config` | Pilihan form, perusahaan, batas input |
 | GET | `/lookups/categories?q=` | Cari kategori aset |
 | GET | `/lookups/assets?q=&scope=own` | Cari aset milik user |
