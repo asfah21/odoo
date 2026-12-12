@@ -57,6 +57,12 @@ access_it_asset_item_handover_manager_all,it_asset.item.handover manager all,mod
 access_it_asset_item_handover_line,it_asset.item.handover.line user read,model_it_asset_item_handover_line,it_asset.group_it_asset_user,1,0,0,0
 access_it_asset_item_handover_line_officer_write,it_asset.item.handover.line officer write,model_it_asset_item_handover_line,it_asset.group_it_asset_officer,1,1,1,0
 access_it_asset_item_handover_line_manager_all,it_asset.item.handover.line manager all,model_it_asset_item_handover_line,it_asset.group_it_asset_manager,1,1,1,1
+access_it_asset_return,it_asset.asset_return user read,model_it_asset_asset_return,it_asset.group_it_asset_user,1,0,0,0
+access_it_asset_return_officer_write,it_asset.asset_return officer write,model_it_asset_asset_return,it_asset.group_it_asset_officer,1,1,1,0
+access_it_asset_return_manager_all,it_asset.asset_return manager all,model_it_asset_asset_return,it_asset.group_it_asset_manager,1,1,1,1
+access_it_asset_return_line,it_asset.asset_return.line user read,model_it_asset_asset_return_line,it_asset.group_it_asset_user,1,0,0,0
+access_it_asset_return_line_officer_write,it_asset.asset_return.line officer write,model_it_asset_asset_return_line,it_asset.group_it_asset_officer,1,1,1,0
+access_it_asset_return_line_manager_all,it_asset.asset_return.line manager all,model_it_asset_asset_return_line,it_asset.group_it_asset_manager,1,1,1,1
 access_it_asset_ask_ai_feedback,ask.ai.feedback,model_it_asset_ask_ai_feedback,base.group_user,1,0,0,0
 access_it_asset_ask_ai_feedback_system,ask.ai.feedback.system,model_it_asset_ask_ai_feedback,base.group_system,1,1,1,1
 access_it_asset_ask_ai_session,ask.ai.session,model_it_asset_ask_ai_session,base.group_user,1,1,1,1

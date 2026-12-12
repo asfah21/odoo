@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Asset Return List View -->
+    <record id="view_it_asset_asset_return_list" model="ir.ui.view">
+        <field name="name">it.asset.asset_return.list</field>
+        <field name="model">it_asset.asset_return</field>
+        <field name="arch" type="xml">
+            <list string="Asset Returns">
+                <field name="name"/>
+                <field name="sender_id"/>
+                <field name="department_id"/>
+                <field name="receiver_id" optional="hide"/>
+                <field name="return_date"/>
+                <field name="total_items" string="Items"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-success="state == 'returned'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Asset Return Form View -->
+    <record id="view_it_asset_asset_return_form" model="ir.ui.view">
+        <field name="name">it.asset.asset_return.form</field>
+        <field name="model">it_asset.asset_return</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_load_items"
+                            string="Load Assigned Assets"
+                            type="object"
+                            class="btn-secondary"
+                            icon="fa-download"
+                            invisible="state != 'draft'"
+                            groups="it_asset.group_it_asset_officer"/>
+                    <button name="action_confirm"
+                            string="Confirm Return"
+                            type="object"
+                            class="oe_highlight"
+                            invisible="state != 'draft'"
+                            groups="it_asset.group_it_asset_officer"
+                            confirm="This will confirm the return and update asset ownership and stock. Continue?"/>
+                    <button name="export_asset_return_excel"
+                            string="Export Excel"
+                            type="object"
+                            class="btn-success"
+                            icon="fa-file-excel-o"/>
+                    <button name="action_print_return"
+                            string="Print Return"
+                            type="object"
+                            class="btn-primary"
+                            icon="fa-print"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,returned"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group string="Return Information">
+                        <group>
+                            <field name="sender_id"
+                                   options="{'no_create': True}"
+                                   readonly="state == 'returned'"/>
+                            <field name="department_id"/>
+                            <field name="receiver_id"
+                                   options="{'no_create': True}"
+                                   readonly="state == 'returned'"/>
+                        </group>
+                        <group>
+                            <field name="return_date"
+                                   readonly="state == 'returned'"/>
+                            <field name="total_items"/>
+                        </group>
+                    </group>
+                    <group string="Items">
+                        <field name="line_ids" nolabel="1"
+                               readonly="state == 'returned'">
+                            <list editable="bottom">
+                                <field name="item_type"
+                                       readonly="source_type != False"/>
+                                <field name="asset_id"
+                                       invisible="item_type != 'asset'"
+                                       required="item_type == 'asset'"
+                                       readonly="source_type != False"
+                                       options="{'no_create': True, 'no_create_edit': True}"
+                                       domain="[('employee_id', '=', parent.sender_id), ('state', '!=', 'retired')]"
+                                       placeholder="Asset name, tag, or serial number..."/>
+                                <field name="consumable_id"
+                                       invisible="item_type != 'consumable'"
+                                       required="item_type == 'consumable'"
+                                       readonly="source_type != False"
+                                       options="{'no_create': True}"
+                                       placeholder="Consumable..."/>
+                                <field name="name"
+                                       invisible="item_type == 'asset'"
+                                       required="item_type == 'accessory'"
+                                       placeholder="Accessory name..."/>
+                                <field name="quantity"
+                                       readonly="item_type == 'asset' or source_type != False"/>
+                                <field name="condition"
+                                       invisible="item_type == 'consumable'"/>
+                                <field name="serial_number"
+                                       invisible="item_type == 'consumable'"
+                                       placeholder="Serial / part number..."/>
+                                <field name="source_type" optional="hide"
+                                       readonly="1"/>
+                                <field name="source_reference" optional="hide"
+                                       readonly="1"/>
+                                <field name="notes" optional="show"
+                                       placeholder="Optional notes..."/>
+                            </list>
+                        </field>
+                    </group>
+                    <group string="Notes &amp; Signature">
+                        <group>
+                            <field name="notes"
+                                   readonly="state == 'returned'"/>
+                        </group>
+                        <group>
+                            <field name="signature"
+                                   widget="signature"
+                                   readonly="state == 'returned'"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Asset Return Search View -->
+    <record id="view_it_asset_asset_return_search" model="ir.ui.view">
+        <field name="name">it.asset.asset_return.search</field>
+        <field name="model">it_asset.asset_return</field>
+        <field name="arch" type="xml">
+            <search string="Search Asset Returns">
+                <field name="name"/>
+                <field name="sender_id"/>
+                <field name="receiver_id"/>
+                <field name="return_date"/>
+                <filter string="Draft" name="filter_draft"
+                        domain="[('state', '=', 'draft')]"/>
+                <filter string="Returned" name="filter_returned"
+                        domain="[('state', '=', 'returned')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Status" name="group_by_state"
+                            context="{'group_by': 'state'}"/>
+                    <filter string="Sender" name="group_by_sender"
+                            context="{'group_by': 'sender_id'}"/>
+                    <filter string="Return Date" name="group_by_return_date"
+                            context="{'group_by': 'return_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_it_asset_asset_return" model="ir.actions.act_window">
+        <field name="name">Asset Return</field>
+        <field name="res_model">it_asset.asset_return</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_it_asset_asset_return_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Asset Return!
+            </p>
+            <p>
+                Return multiple assets, accessories, and consumables from one
+                document. Assets can come from Handover or Item Handover.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="it_asset_menu_form_asset_return"
+              name="Asset Return"
+              parent="it_asset_menu_forms"
+              action="action_it_asset_asset_return"
+              sequence="22"/>
+
+    <!-- Smart buttons on the source documents -->
+    <record id="view_it_asset_handover_form_create_return" model="ir.ui.view">
+        <field name="name">it.asset.handover.form.create.return</field>
+        <field name="model">it_asset.handover</field>
+        <field name="inherit_id" ref="view_it_asset_handover_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_create_return"
+                        string="Create Return"
+                        type="object"
+                        class="btn-secondary"
+                        icon="fa-undo"
+                        invisible="state != 'signed'"
+                        groups="it_asset.group_it_asset_officer"
+                        confirm="Create an Asset Return from this handover?"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_it_item_handover_form_create_return" model="ir.ui.view">
+        <field name="name">it.item.handover.form.create.return</field>
+        <field name="model">it_asset.item.handover</field>
+        <field name="inherit_id" ref="view_it_item_handover_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_create_return"
+                        string="Create Return"
+                        type="object"
+                        class="btn-secondary"
+                        icon="fa-undo"
+                        invisible="state != 'signed'"
+                        groups="it_asset.group_it_asset_officer"
+                        confirm="Create an Asset Return from this Item Handover?"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

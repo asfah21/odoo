@@ -39,6 +39,17 @@
             <field name="company_id" eval="False"/>
         </record>
 
+        <!-- Sequence for Asset Return -->
+        <!-- Roman month and RET suffix are added in Python. -->
+        <record id="seq_it_asset_return" model="ir.sequence">
+            <field name="name">Asset Return Sequence</field>
+            <field name="code">it_asset.asset_return</field>
+            <field name="prefix"></field>
+            <field name="suffix"></field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
         <!-- Sequence for Material Request -->
         <record id="seq_it_asset_material_request" model="ir.sequence">
             <field name="name">Material Request Sequence</field>

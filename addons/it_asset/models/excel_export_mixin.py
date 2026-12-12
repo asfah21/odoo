@@ -60,3 +60,13 @@ class ITAssetItemHandoverExcel(models.Model):
         self.ensure_one()
         excel_service = self.env['it_asset.excel_template']
         return excel_service.export_item_handover_excel(self.id)
+
+
+class ITAssetReturnExcel(models.Model):
+    """Tambahkan method Export Excel ke Asset Return"""
+    _inherit = 'it_asset.asset_return'
+
+    def export_asset_return_excel(self):
+        self.ensure_one()
+        excel_service = self.env['it_asset.excel_template']
+        return excel_service.export_asset_return_excel(self.id)

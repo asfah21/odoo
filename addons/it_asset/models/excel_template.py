@@ -622,6 +622,89 @@ class ITAssetExcelTemplate(models.AbstractModel):
         )
 
     # ============================================
+    # 5b. EXPORT ASSET RETURN KE EXCEL
+    # ============================================
+
+    def export_asset_return_excel(self, return_id):
+        asset_return = self.env['it_asset.asset_return'].browse(return_id)
+        if not asset_return.exists():
+            raise UserError(_("Asset Return tidak ditemukan!"))
+        asset_return.check_access('read')
+
+        # The cloned Handover template has 17 item rows (21-37) before the
+        # signature block.  PDF remains available for larger documents.
+        max_row = 37
+        start_row = 21
+        if len(asset_return.line_ids) > (max_row - start_row + 1):
+            raise UserError(_(
+                "Maksimal 17 baris item untuk export Excel. "
+                "Gunakan tombol Print Return (PDF) untuk dokumen dengan "
+                "item lebih banyak."
+            ))
+
+        tgl = asset_return.return_date
+        cell_data = {
+            'A9': asset_return.name if asset_return.name else '',
+            'A18': (
+                f" Pada hari {_format_date_indonesia(tgl)} telah dilakukan "
+                "pengembalian perangkat dengan rincian:"
+            ) if tgl else '',
+            'I14': asset_return.sender_id.name if asset_return.sender_id else '',
+            'I15': asset_return.sender_id.job_id.name if asset_return.sender_id and asset_return.sender_id.job_id else '',
+            'Z14': asset_return.receiver_id.name if asset_return.receiver_id else '',
+            'Z15': asset_return.receiver_id.job_id.name if asset_return.receiver_id and asset_return.receiver_id.job_id else '',
+            'C45': asset_return.sender_id.name if asset_return.sender_id else '',
+            'N45': asset_return.receiver_id.name if asset_return.receiver_id else '',
+        }
+        if asset_return.notes:
+            cell_data['A38'] = 'Catatan: %s' % asset_return.notes.replace(
+                '\n', ' '
+            )
+
+        current_row = start_row
+        for idx, line in enumerate(asset_return.line_ids, start=1):
+            if current_row > max_row:
+                break
+
+            if line.item_type == 'asset' and line.asset_id:
+                item_name = self._format_asset_item_name(line.asset_id)
+            else:
+                item_name = line.name or ''
+            if not item_name and line.consumable_id:
+                item_name = line.consumable_id.name
+
+            condition_label = dict(
+                line._fields['condition'].selection
+            ).get(line.condition, '')
+
+            keterangan_parts = []
+            if line.serial_number:
+                keterangan_parts.append(f"SN: {line.serial_number}")
+            if line.source_reference:
+                keterangan_parts.append(f"Asal: {line.source_reference}")
+            if line.notes:
+                keterangan_parts.append(line.notes)
+            keterangan = '\n'.join(keterangan_parts)
+
+            cell_data[f'B{current_row}'] = idx
+            cell_data[f'D{current_row}'] = item_name
+            cell_data[f'Q{current_row}'] = line.quantity or 0
+            cell_data[f'S{current_row}'] = condition_label
+            cell_data[f'X{current_row}'] = keterangan
+            current_row += 1
+
+        file_data = self._fill_template(
+            'asset_return_template.xlsx', cell_data
+        )
+        filename = f"Asset_Return_{asset_return.name}.xlsx"
+        filename = filename.replace('/', '_').replace('\\', '_')
+
+        return self._create_attachment(
+            file_data, filename,
+            'it_asset.asset_return', asset_return.id
+        )
+
+    # ============================================
     # 6. EXPORT MATERIAL REQUEST KE EXCEL
     # ============================================
 
