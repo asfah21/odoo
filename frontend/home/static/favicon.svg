@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="IT Helpdesk">
+    <rect width="64" height="64" fill="#103525" />
+    <rect x="15" y="17" width="34" height="6" fill="#dcecdf" />
+    <rect x="15" y="29" width="23" height="6" fill="#ffffff" />
+    <rect x="15" y="41" width="29" height="6" fill="#dcecdf" />
+    <rect x="43" y="41" width="6" height="6" fill="#ffffff" />
+</svg>

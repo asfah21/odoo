@@ -1,6 +1,6 @@
 {
     'name': 'IT Department',
-    'version': '18.0.1.2.2',
+    'version': '18.0.1.2.3',
     'summary': 'Centralized IT management for PT GSI – Site Wolo',
     'sequence': 1,
     'category': 'IT',
@@ -49,6 +49,7 @@
         'report/asset_report_templates.xml',
         'report/form_reports.xml',
         'report/form_report_templates.xml',
+        'report/material_request_report.xml',
         'report/asset_return_report.xml',
     ],
     'assets': {

@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Report Action for Material Request -->
+    <record id="action_report_material_request" model="ir.actions.report">
+        <field name="name">Material Request Form</field>
+        <field name="model">it_asset.material_request</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">it_asset.report_material_request_template</field>
+        <field name="report_file">it_asset.report_material_request_template</field>
+        <field name="print_report_name">'Material Request - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_it_asset_material_request"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_material_request_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: 'Times New Roman', serif; font-size: 12pt;">
+                        <div class="text-center mb-4" style="border-bottom: 2px solid black; padding-bottom: 10px;">
+                            <h2 style="font-weight: bold; text-decoration: underline;">FORM PERMINTAAN MATERIAL IT</h2>
+                            <p style="margin: 0;">No: <span t-field="o.name"/></p>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-7">
+                                <table class="table table-sm table-borderless">
+                                    <tr>
+                                        <td style="width: 34%;"><strong>Nama Pemohon</strong></td>
+                                        <td>: <span t-field="o.employee_id.name"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Departemen</strong></td>
+                                        <td>: <span t-field="o.department_id.name"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Jabatan</strong></td>
+                                        <td>: <span t-field="o.employee_id.job_id.name"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Tanggal</strong></td>
+                                        <td>: <span t-field="o.request_date" t-options='{"widget": "date", "format": "d MMMM y"}'/></td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-5 text-end">
+                                <div style="border: 2px solid #000; padding: 10px; display: inline-block; font-weight: bold;">
+                                    STATUS: <span t-field="o.state" style="text-transform: uppercase;"/>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    PRIORITAS: <strong><span t-field="o.priority"/></strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <strong>Daftar Material yang Diminta:</strong>
+                            <table class="table table-bordered table-sm mt-2" style="border-color: #000;">
+                                <thead style="background-color: #f2f2f2;">
+                                    <tr>
+                                        <th style="width: 6%; text-align: center; border: 1px solid #000;">No</th>
+                                        <th style="width: 28%; border: 1px solid #000;">Nama Item</th>
+                                        <th style="width: 24%; border: 1px solid #000;">Spesifikasi / Keterangan</th>
+                                        <th style="width: 12%; text-align: center; border: 1px solid #000;">Jumlah</th>
+                                        <th style="width: 12%; text-align: center; border: 1px solid #000;">Satuan</th>
+                                        <th style="width: 18%; border: 1px solid #000;">Untuk Kebutuhan</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="o.line_ids" t-as="line">
+                                        <tr>
+                                            <td style="text-align: center; border: 1px solid #000;" t-out="line_index + 1"/>
+                                            <td style="border: 1px solid #000;"><span t-field="line.name"/></td>
+                                            <td style="border: 1px solid #000;"><span t-field="line.description"/></td>
+                                            <td style="text-align: center; border: 1px solid #000;"><span t-field="line.quantity"/></td>
+                                            <td style="text-align: center; border: 1px solid #000;"><span t-field="line.uom"/></td>
+                                            <td style="border: 1px solid #000;"><span t-field="line.purpose"/></td>
+                                        </tr>
+                                    </t>
+                                    <tr t-if="not o.line_ids">
+                                        <td colspan="6" style="text-align: center; border: 1px solid #000;">Belum ada item.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-6">
+                                <strong>Alasan Permintaan:</strong>
+                                <div style="border: 1px solid #000; min-height: 55px; padding: 6px;">
+                                    <span t-field="o.reason"/>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <strong>Catatan:</strong>
+                                <div style="border: 1px solid #000; min-height: 55px; padding: 6px;">
+                                    <span t-field="o.notes"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-5">
+                            <div class="col-3 text-center">
+                                <p>Diminta Oleh,</p>
+                                <br/><br/><br/>
+                                <p>( <span t-field="o.employee_id.name"/> )</p>
+                            </div>
+                            <div class="col-3 text-center">
+                                <p>Diperiksa Oleh,</p>
+                                <br/><br/><br/>
+                                <p>
+                                    <t t-if="o.checked_by_id">
+                                        ( <span t-field="o.checked_by_id.name"/> )
+                                    </t>
+                                    <t t-else="">( ........................... )</t>
+                                </p>
+                            </div>
+                            <div class="col-3 text-center">
+                                <p>Diverifikasi Oleh,</p>
+                                <br/><br/><br/>
+                                <p>
+                                    <t t-if="o.verified_by_id">
+                                        ( <span t-field="o.verified_by_id.name"/> )
+                                    </t>
+                                    <t t-else="">( ........................... )</t>
+                                </p>
+                            </div>
+                            <div class="col-3 text-center">
+                                <p>Diketahui Oleh,</p>
+                                <br/><br/><br/>
+                                <p>
+                                    <t t-if="o.known_by_id">
+                                        ( <span t-field="o.known_by_id.name"/> )
+                                    </t>
+                                    <t t-else="">( ........................... )</t>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
