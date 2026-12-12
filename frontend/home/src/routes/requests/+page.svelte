@@ -2,6 +2,7 @@
     import { onMount } from 'svelte';
     import { base } from '$app/paths';
     import { goto } from '$app/navigation';
+    import Icon from '$lib/components/Icon.svelte';
     import StatusBadge from '$lib/components/StatusBadge.svelte';
     import Spinner from '$lib/components/Spinner.svelte';
     import {
@@ -199,7 +200,9 @@
                     <span class="activity-status">
                         <StatusBadge code={stateTone(item.state)} label={labelFor(item)} />
                     </span>
-                    <span class="activity-arrow" aria-hidden="true">→</span>
+                    <span class="activity-arrow" aria-hidden="true">
+                        <Icon name="arrow-right" size={15} />
+                    </span>
                 </button>
             {/each}
         </div>

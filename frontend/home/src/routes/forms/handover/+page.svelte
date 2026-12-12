@@ -5,6 +5,7 @@
     import { goto } from '$app/navigation';
     import FormShell from '$lib/components/FormShell.svelte';
     import FieldRow from '$lib/components/FieldRow.svelte';
+    import Icon from '$lib/components/Icon.svelte';
     import SearchSelect from '$lib/components/SearchSelect.svelte';
     import Spinner from '$lib/components/Spinner.svelte';
     import {
@@ -313,7 +314,8 @@
                     on:click={addAccessory}
                     disabled={accessories.length >= 50}
                 >
-                    + Tambah aksesori
+                    <Icon name="plus" size={14} />
+                    Tambah aksesori
                 </button>
             </div>
 

@@ -5,6 +5,7 @@
     import { goto } from '$app/navigation';
     import FormShell from '$lib/components/FormShell.svelte';
     import FieldRow from '$lib/components/FieldRow.svelte';
+    import Icon from '$lib/components/Icon.svelte';
     import Spinner from '$lib/components/Spinner.svelte';
     import {
         ApiError,
@@ -302,7 +303,8 @@
                     <p>Tambahkan satu baris untuk setiap jenis material.</p>
                 </div>
                 <button type="button" class="btn btn-secondary btn-sm" on:click={addLine} disabled={!canAddLine}>
-                    + Tambah item
+                    <Icon name="plus" size={14} />
+                    Tambah item
                 </button>
             </div>
 

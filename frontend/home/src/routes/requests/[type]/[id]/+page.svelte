@@ -1,7 +1,8 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { onMount, tick } from 'svelte';
     import { base } from '$app/paths';
     import { page } from '$app/stores';
+    import Icon from '$lib/components/Icon.svelte';
     import StatusBadge from '$lib/components/StatusBadge.svelte';
     import SignaturePad from '$lib/components/SignaturePad.svelte';
     import Spinner from '$lib/components/Spinner.svelte';
@@ -52,6 +53,8 @@
     let fulfillOpen = false;
     let fulfillBusy = false;
     let fulfillError = '';
+    let fulfillDialog: HTMLDivElement | null = null;
+    let fulfillTrigger: HTMLButtonElement | null = null;
     let fulfillLines: {
         id: number;
         name: string;
@@ -295,6 +298,44 @@
                 qty: line.qty_remaining || 0,
             }));
         fulfillOpen = fulfillLines.length > 0;
+        if (fulfillOpen) {
+            void tick().then(() => {
+                fulfillDialog
+                    ?.querySelector<HTMLElement>('input:not([disabled]), button:not([disabled])')
+                    ?.focus();
+            });
+        }
+    }
+
+    async function closeFulfill() {
+        fulfillOpen = false;
+        await tick();
+        fulfillTrigger?.focus();
+    }
+
+    function handleFulfillKeydown(event: KeyboardEvent) {
+        if (!fulfillOpen) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            void closeFulfill();
+            return;
+        }
+        if (event.key !== 'Tab' || !fulfillDialog) return;
+        const focusable = Array.from(
+            fulfillDialog.querySelectorAll<HTMLElement>(
+                'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]',
+            ),
+        ).filter((element) => element.offsetParent !== null);
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
     }
 
     async function submitFulfill() {
@@ -309,7 +350,7 @@
                     qty_to_fulfill: Number(line.qty) || 0,
                 })),
             );
-            fulfillOpen = false;
+            await closeFulfill();
         } catch (err) {
             if (err instanceof ApiError && err.status === 401) {
                 redirectToLogin(`${base}/requests/${record.type}/${record.id}`);
@@ -325,6 +366,8 @@
 <svelte:head>
     <title>{record?.name || 'Detail dokumen'} — IT Self Service</title>
 </svelte:head>
+
+<svelte:window on:keydown={handleFulfillKeydown} />
 
 {#if loading}
     <section class="frame form-loading"><Spinner label="Memuat dokumen…" /></section>
@@ -672,7 +715,7 @@
                         {:else if record.type === 'material-request' && record.state === 'submitted'}
                             <button type="button" class="btn btn-primary btn-sm" disabled={actionBusy} on:click={() => performAction('approve')}>Setujui</button>
                         {:else if record.type === 'material-request' && (record.state === 'approved' || record.state === 'partially_fulfilled')}
-                            <button type="button" class="btn btn-primary btn-sm" disabled={actionBusy} on:click={openFulfill}>Fulfill material</button>
+                            <button type="button" class="btn btn-primary btn-sm" disabled={actionBusy} bind:this={fulfillTrigger} on:click={openFulfill}>Fulfill material</button>
                         {/if}
                         {#if (record.type === 'asset-request' || record.type === 'account-request') && (record.state === 'submitted' || record.state === 'approved')}
                             <button type="button" class="btn btn-secondary btn-sm" disabled={actionBusy} on:click={() => performAction('reject')}>Tolak</button>
@@ -687,22 +730,35 @@
             <div class="aside-card aside-card-soft">
                 <p class="eyebrow">Bantuan</p>
                 <p class="aside-hint">Butuh perubahan setelah dokumen dikirim? Hubungi tim IT atau buat tiket bantuan.</p>
-                <a class="text-link" href="/ui/ticket/new">Buat tiket IT →</a>
+                <a class="text-link" href="/ui/ticket/new">
+                    Buat tiket IT
+                    <Icon name="arrow-up-right" size={14} />
+                </a>
             </div>
         </aside>
     </section>
 
     {#if fulfillOpen}
         <div class="modal-backdrop">
-            <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="fulfill-title" tabindex="-1">
+            <div
+                class="modal-card"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="fulfill-title"
+                aria-describedby="fulfill-lede"
+                tabindex="-1"
+                bind:this={fulfillDialog}
+            >
                 <div class="modal-head">
                     <div>
                         <p class="eyebrow">Material Request</p>
                         <h2 id="fulfill-title">Fulfill material</h2>
                     </div>
-                    <button type="button" class="modal-close" aria-label="Tutup" on:click={() => (fulfillOpen = false)}>×</button>
+                    <button type="button" class="modal-close" aria-label="Tutup" on:click={closeFulfill}>
+                        <Icon name="x" size={18} />
+                    </button>
                 </div>
-                <p class="modal-lede">Isi jumlah yang benar-benar disiapkan. Sisa yang belum dipenuhi akan tetap terbuka.</p>
+                <p class="modal-lede" id="fulfill-lede">Isi jumlah yang benar-benar disiapkan. Sisa yang belum dipenuhi akan tetap terbuka.</p>
                 <div class="fulfill-list">
                     {#each fulfillLines as line (line.id)}
                         <div class="fulfill-row">
@@ -716,7 +772,7 @@
                 </div>
                 {#if fulfillError}<div class="alert alert-error" role="alert">{fulfillError}</div>{/if}
                 <div class="modal-actions">
-                    <button type="button" class="btn btn-secondary" on:click={() => (fulfillOpen = false)}>Batal</button>
+                    <button type="button" class="btn btn-secondary" on:click={closeFulfill}>Batal</button>
                     <button type="button" class="btn btn-primary" disabled={fulfillBusy} on:click={submitFulfill}>
                         {fulfillBusy ? 'Menyimpan…' : 'Simpan fulfillment'}
                     </button>

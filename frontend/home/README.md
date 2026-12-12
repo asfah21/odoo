@@ -2,6 +2,13 @@
 
 SvelteKit app untuk portal `/ui/home`.
 
+## Design system
+
+Token warna, tipografi, spacing, komponen, breakpoint, dan aturan aksesibilitas
+ada di [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md). Implementasi token dan primitive
+utama ada di `src/design-system.css`; komponen reusable berada di
+`src/lib/components/`.
+
 ## Development
 
 ```bash

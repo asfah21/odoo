@@ -2,6 +2,8 @@
     import { onMount } from 'svelte';
     import { base } from '$app/paths';
     import { goto } from '$app/navigation';
+    import Icon from '$lib/components/Icon.svelte';
+    import ServiceCard from '$lib/components/ServiceCard.svelte';
     import StatusBadge from '$lib/components/StatusBadge.svelte';
     import Spinner from '$lib/components/Spinner.svelte';
     import {
@@ -26,33 +28,33 @@
             type: 'asset-request',
             title: 'Permintaan Aset',
             kicker: 'Aset',
+            icon: 'laptop',
             description: 'Ajukan laptop, monitor, printer, atau perangkat pendukung kerja.',
             note: 'Butuh persetujuan atasan dan IT.',
-            mark: '01',
         },
         {
             type: 'account-request',
             title: 'Permintaan Akun',
             kicker: 'Akses',
+            icon: 'key',
             description: 'Minta akun email, Google Workspace, atau akses Accurate.',
             note: 'Akses dibuat setelah diverifikasi IT.',
-            mark: '02',
         },
         {
             type: 'material-request',
             title: 'Permintaan Material',
             kicker: 'Material',
+            icon: 'package',
             description: 'Ajukan kebutuhan material IT dengan daftar item dan jumlahnya.',
             note: 'Bisa terdiri dari beberapa item.',
-            mark: '03',
         },
         {
             type: 'damage-report',
             title: 'Laporan Kerusakan',
             kicker: 'Perbaikan',
+            icon: 'alert',
             description: 'Laporkan aset yang rusak atau bermasalah agar segera ditangani.',
             note: 'Tim IT akan mengonfirmasi laporan.',
-            mark: '04',
         },
     ] as const;
 
@@ -61,19 +63,19 @@
             type: 'handover',
             title: 'Handover Aset',
             description: 'Serah terima satu aset beserta aksesori dan tanda tangan penerima.',
-            mark: 'H',
+            icon: 'handover',
         },
         {
             type: 'item-handover',
             title: 'Serah Terima Item',
             description: 'Serah terima beberapa item sekaligus, termasuk material consumable.',
-            mark: 'S',
+            icon: 'package',
         },
         {
             type: 'asset-return',
             title: 'Pengembalian Aset',
             description: 'Catat pengembalian aset dari karyawan dan proses stocknya.',
-            mark: 'K',
+            icon: 'return',
         },
     ] as const;
 
@@ -112,8 +114,6 @@
     function openForm(type: string) {
         const path = `${base}/forms/${type}`;
         if ($session.loading) {
-            // Let the form page resolve the session; it will redirect only when
-            // the visitor is really anonymous.
             goto(path);
             return;
         }
@@ -153,70 +153,74 @@
     <title>IT Self Service — Portal layanan IT</title>
 </svelte:head>
 
-<section class="portal-hero">
-    <div class="frame portal-hero-inner">
-        <div class="portal-hero-copy">
-            <p class="eyebrow eyebrow-light">IT Self Service • {config?.company || 'PT GSI'}</p>
-            <h1>
-                Satu pintu untuk<br />
-                <span>kebutuhan IT Anda.</span>
-            </h1>
-            <p class="portal-lede">
-                Ajukan aset, akun, material, atau laporkan kerusakan tanpa berpindah-pindah
-                aplikasi. Semua formulir internal memakai akun Odoo yang sama.
+<section class="home-hero">
+    <div class="frame home-hero-grid">
+        <div class="home-hero-copy">
+            <p class="eyebrow">IT Self Service · {config?.company || 'PT GSI'}</p>
+            <h1>Layanan IT, <span>tanpa ribet.</span></h1>
+            <p class="home-lede">
+                Satu tempat untuk mengajukan aset, akun, material, dan melaporkan
+                kerusakan. Semua formulir internal memakai akun Odoo yang sama.
             </p>
-            <div class="portal-hero-actions">
-                <a class="btn btn-mint" href="/ui/ticket/new">Buat tiket IT</a>
-                <a class="btn btn-ghost" href="/ui/ticket/track">Lacak tiket</a>
+            <div class="home-actions">
+                <a class="btn btn-primary" href="/ui/ticket/new">Buat tiket IT</a>
+                <a class="btn btn-secondary" href="/ui/ticket/track">Lacak tiket</a>
             </div>
-            <div class="portal-note">
-                <span class="portal-note-dot" aria-hidden="true"></span>
-                Tiket bisa dibuat tanpa login. Semua formulir internal memerlukan login Odoo.
+            <div class="home-note">
+                <span class="home-note-dot" aria-hidden="true"></span>
+                Tiket bisa dibuat tanpa login. Formulir internal memerlukan akun Odoo.
             </div>
         </div>
 
-        <aside class="portal-quick" aria-labelledby="quick-title">
-            <div class="quick-head">
-                <p class="eyebrow">Akses cepat</p>
-                <h2 id="quick-title">Mulai dari sini</h2>
+        <aside class="home-quick" aria-labelledby="quick-title">
+            <div class="home-quick-head">
+                <div>
+                    <p class="eyebrow">Akses cepat</p>
+                    <h2 id="quick-title">Mulai dari sini</h2>
+                </div>
+                <Icon name="ticket" size={21} />
             </div>
 
-            <a class="quick-row quick-row-primary" href="/ui/ticket/new">
-                <span class="quick-mark" aria-hidden="true">↗</span>
+            <a class="home-quick-row" href="/ui/ticket/new">
+                <span class="home-quick-icon"><Icon name="plus" size={17} /></span>
                 <span>
                     <strong>Buat tiket bantuan</strong>
                     <small>Gangguan, permintaan, atau pertanyaan umum</small>
                 </span>
+                <span class="home-quick-arrow"><Icon name="arrow-up-right" size={16} /></span>
             </a>
-            <a class="quick-row" href="/ui/ticket/track">
-                <span class="quick-mark" aria-hidden="true">⌁</span>
+            <a class="home-quick-row" href="/ui/ticket/track">
+                <span class="home-quick-icon"><Icon name="search" size={17} /></span>
                 <span>
                     <strong>Lacak tiket</strong>
                     <small>Cek status dengan kode tiket atau kontak</small>
                 </span>
+                <span class="home-quick-arrow"><Icon name="arrow-up-right" size={16} /></span>
             </a>
             {#if $session.authenticated}
-                <a class="quick-row" href="{base}/requests">
-                    <span class="quick-mark" aria-hidden="true">◷</span>
+                <a class="home-quick-row" href="{base}/requests">
+                    <span class="home-quick-icon"><Icon name="clock" size={17} /></span>
                     <span>
                         <strong>Aktivitas saya</strong>
                         <small>{activityTotal || 0} dokumen tercatat</small>
                     </span>
+                    <span class="home-quick-arrow"><Icon name="arrow-up-right" size={16} /></span>
                 </a>
             {:else}
-                <a class="quick-row" href="/ui/home/login?redirect=%2Fui%2Fhome%2Frequests">
-                    <span class="quick-mark" aria-hidden="true">→</span>
+                <a class="home-quick-row" href="/ui/home/login?redirect=%2Fui%2Fhome%2Frequests">
+                    <span class="home-quick-icon"><Icon name="user" size={17} /></span>
                     <span>
                         <strong>Masuk ke portal</strong>
                         <small>Lihat riwayat formulir dan statusnya</small>
                     </span>
+                    <span class="home-quick-arrow"><Icon name="arrow-up-right" size={16} /></span>
                 </a>
             {/if}
         </aside>
     </div>
 </section>
 
-<section class="portal-section frame" aria-labelledby="forms-title">
+<section class="frame home-section" aria-labelledby="forms-title">
     <div class="section-head">
         <div>
             <p class="eyebrow">Formulir karyawan</p>
@@ -236,28 +240,23 @@
 
     <div class="service-grid">
         {#each employeeForms as form}
-            <button type="button" class="service-card" on:click={() => openForm(form.type)}>
-                <span class="service-top">
-                    <span class="service-kicker">{form.kicker}</span>
-                    <span class="service-mark" aria-hidden="true">{form.mark}</span>
-                </span>
-                <span class="service-title">{form.title}</span>
-                <span class="service-description">{form.description}</span>
-                <span class="service-bottom">
-                    <span class="service-note">{form.note}</span>
-                    <span class="service-arrow" aria-hidden="true">↗</span>
-                </span>
-                {#if !$session.authenticated}
-                    <span class="service-lock">Perlu login Odoo</span>
-                {:else if !$session.employee}
-                    <span class="service-lock service-lock-warn">Data karyawan belum terhubung</span>
-                {/if}
-            </button>
+            <ServiceCard
+                title={form.title}
+                kicker={form.kicker}
+                description={form.description}
+                note={form.note}
+                icon={form.icon}
+                locked={!$session.authenticated || !$session.employee}
+                lockLabel={!$session.authenticated
+                    ? 'Perlu login Odoo'
+                    : 'Data karyawan belum terhubung'}
+                onOpen={() => openForm(form.type)}
+            />
         {/each}
     </div>
 </section>
 
-<section class="portal-split frame">
+<section class="frame home-lower">
     <div class="activity-panel" aria-labelledby="activity-title">
         <div class="panel-head">
             <div>
@@ -292,7 +291,7 @@
                 {#each activity as item}
                     <button type="button" class="activity-row" on:click={() => openRequest(item)}>
                         <span class="activity-mark" aria-hidden="true">
-                            {item.type_label.slice(0, 1)}
+                            <Icon name="clock" size={15} />
                         </span>
                         <span class="activity-main">
                             <span class="activity-name">{item.name}</span>
@@ -302,7 +301,9 @@
                             </span>
                         </span>
                         <StatusBadge code={rowTone(item)} label={rowLabel(item)} />
-                        <span class="activity-arrow" aria-hidden="true">→</span>
+                        <span class="activity-arrow" aria-hidden="true">
+                            <Icon name="arrow-right" size={16} />
+                        </span>
                     </button>
                 {/each}
             </div>
@@ -314,8 +315,8 @@
             <p class="eyebrow">Khusus IT Officer</p>
             <h2 id="officer-title">Dokumen operasional</h2>
             <p class="officer-lede">
-                Alur serah terima, tanda tangan, pengembalian aset, dan fulfillment
-                material untuk tim IT.
+                Serah terima, tanda tangan, pengembalian aset, dan fulfillment material
+                untuk tim IT.
             </p>
         </div>
 
@@ -327,16 +328,22 @@
                         class="officer-item officer-item-button"
                         on:click={() => openOfficerForm(form.type)}
                     >
-                        <span class="officer-mark" aria-hidden="true">{form.mark}</span>
+                        <span class="officer-mark" aria-hidden="true">
+                            <Icon name={form.icon} size={15} />
+                        </span>
                         <span>
                             <strong>{form.title}</strong>
                             <small>{form.description}</small>
                         </span>
-                        <span class="officer-arrow" aria-hidden="true">↗</span>
+                        <span class="officer-arrow" aria-hidden="true">
+                            <Icon name="arrow-up-right" size={16} />
+                        </span>
                     </button>
                 {:else}
                     <div class="officer-item">
-                        <span class="officer-mark" aria-hidden="true">{form.mark}</span>
+                        <span class="officer-mark" aria-hidden="true">
+                            <Icon name="lock" size={15} />
+                        </span>
                         <span>
                             <strong>{form.title}</strong>
                             <small>{form.description}</small>
@@ -352,7 +359,8 @@
                 Formulir officer aktif. Buka antrean untuk melihat semua dokumen.
             </p>
             <a class="officer-queue-link" href="{base}/requests?scope=all">
-                Buka antrean dokumen →
+                Buka antrean dokumen
+                <Icon name="arrow-up-right" size={14} />
             </a>
         {:else if $session.authenticated}
             <p class="officer-foot">Menu ini hanya dapat digunakan oleh tim IT.</p>

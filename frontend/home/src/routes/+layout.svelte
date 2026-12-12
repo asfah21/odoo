@@ -1,6 +1,7 @@
 <script lang="ts">
     import '../app.css';
     import '../portal.css';
+    import '../design-system.css';
     import { onMount } from 'svelte';
     import { base } from '$app/paths';
     import { page } from '$app/stores';
@@ -55,7 +56,12 @@
                 >
                     Aktivitas
                 </a>
-                <a href="{base}/forms/asset-request" class="nav-link" class:active={onForms}>
+                <a
+                    href="{base}/forms/asset-request"
+                    class="nav-link"
+                    class:active={onForms}
+                    aria-current={onForms ? 'page' : undefined}
+                >
                     Formulir
                 </a>
                 <a href="/ui/ticket" class="nav-link nav-link-ticket">Tiket IT</a>

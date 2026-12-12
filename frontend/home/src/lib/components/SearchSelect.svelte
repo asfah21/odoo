@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Icon from './Icon.svelte';
     import { lookup, type LookupOption } from '$lib/api';
 
     export let endpoint = '';
@@ -158,7 +159,7 @@
         />
         {#if selected && !disabled}
             <button type="button" class="lookup-clear" aria-label="Hapus pilihan" on:click={clear}>
-                ×
+                <Icon name="x" size={15} />
             </button>
         {/if}
     </div>
