@@ -11,10 +11,18 @@ Modul ini bergantung pada `it_asset` dan menyediakan:
   material, dan laporan kerusakan
 - formulir officer: Handover Aset, Serah Terima Item, dan Pengembalian Aset
 - riwayat, detail, draft, submit, signature, approval action, fulfillment,
-  dan PDF
+  PDF, dan Excel
+- tampilan login Odoo yang diselaraskan dengan visual portal
 
 Ticket publik tetap berada di aplikasi `it_asset_ticketing_portal` dan tidak
 diubah oleh modul ini.
+
+## Login page
+
+`/web/login` tetap menjadi halaman autentikasi resmi Odoo. Modul ini hanya
+mengubah presentasinya lewat inheritance `web.login_layout` dan `web.login`;
+form, CSRF token, redirect, database selector, dan dukungan 2FA tetap standar.
+Login page menggunakan font dan warna yang sama dengan `/ui/home`.
 
 ## Install
 
@@ -30,6 +38,9 @@ odoo-bin -d <db> -u it_asset,it_asset_home_portal --stop-after-init
 
 Upgrade `it_asset` diperlukan karena modul ini memakai report PDF baru untuk
 Material Request (`it_asset.action_report_material_request`).
+
+Setelah mengubah template login atau asset frontend, upgrade modul dan
+restart Odoo agar QWeb view serta bundle CSS baru dimuat.
 
 ## Build frontend
 
@@ -148,7 +159,9 @@ Status yang dipakai: `400` validasi, `401` belum login, `403` akses/CSRF,
 
 ## Batasan saat ini
 
-- Excel memakai template dan method existing di `it_asset`; Asset Return
+- Excel memakai template dan method existing di
+  `addons/it_asset/static/excel_templates/`; endpoint mengarahkan browser ke
+  attachment `/web/content/...` yang dihasilkan method tersebut. Asset Return
   dibatasi 17 baris item oleh template Excel, gunakan PDF untuk dokumen lebih
   besar.
 - Baris material/aksesori/item yang sudah tersimpan tidak dapat dihapus dari

@@ -1642,45 +1642,16 @@ class ITAssetHomePortalController(http.Controller):
             return error
         action = getattr(record, method_name)()
         url = action.get('url') if isinstance(action, dict) else ''
-        match = re.search(r'/web/content/(\d+)', url or '')
-        attachment = request.env['ir.attachment'].browse(
-            int(match.group(1))
-        ).exists() if match else request.env['ir.attachment']
-        if not attachment:
-            attachment = request.env['ir.attachment'].search([
-                ('res_model', '=', TYPE_CONFIG[rtype]['model']),
-                ('res_id', '=', record.id),
-                (
-                    'mimetype', '=',
-                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                ),
-            ], order='id desc', limit=1)
-        if not attachment:
+        if not url or not url.startswith('/'):
             return self._error(
                 'excel_missing',
                 _('File Excel tidak dapat dibuat.'),
                 500,
             )
-        datas = attachment.datas or b''
-        file_data = base64.b64decode(datas) if isinstance(datas, str) else datas
-        filename = re.sub(
-            r'[^A-Za-z0-9._-]+',
-            '_',
-            attachment.name or 'document.xlsx',
-        )
-        headers = [
-            (
-                'Content-Type',
-                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ),
-            (
-                'Content-Disposition',
-                'attachment; filename="%s"' % filename,
-            ),
-            ('Cache-Control', 'no-store'),
-            ('X-Content-Type-Options', 'nosniff'),
-        ]
-        return request.make_response(file_data, headers=headers)
+        # Let Odoo serve the exact attachment created from the existing
+        # template method. This avoids re-encoding and keeps the download
+        # compatible with Odoo's own /web/content access checks.
+        return request.redirect(url, 303)
 
     # ------------------------------------------------------------------
     # SvelteKit static frontend

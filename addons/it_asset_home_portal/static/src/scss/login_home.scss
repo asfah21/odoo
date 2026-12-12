@@ -1,0 +1,412 @@
+@font-face {
+    font-family: 'Barlow';
+    src: url('/it_asset_home_portal/static/src/fonts/barlow-400-latin.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Barlow';
+    src: url('/it_asset_home_portal/static/src/fonts/barlow-500-latin.woff2') format('woff2');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Barlow';
+    src: url('/it_asset_home_portal/static/src/fonts/barlow-600-latin.woff2') format('woff2');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Barlow Condensed';
+    src: url('/it_asset_home_portal/static/src/fonts/barlow-condensed-600-latin.woff2') format('woff2');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Barlow Condensed';
+    src: url('/it_asset_home_portal/static/src/fonts/barlow-condensed-700-latin.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+.it-login-page {
+    --login-forest-deep: #103525;
+    --login-forest: #16452e;
+    --login-mint: #dcecdf;
+    --login-mint-strong: #c7e3cf;
+    --login-paper: #fbfcf8;
+    --login-ink: #18251c;
+    --login-muted: #55665b;
+    --login-line: #d5ddd2;
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(360px, 0.92fr);
+    gap: clamp(24px, 5vw, 76px);
+    align-items: stretch;
+    width: 100%;
+    min-height: 100vh;
+    padding: clamp(16px, 4vw, 54px);
+    background:
+        radial-gradient(circle at 82% 16%, rgba(199, 227, 207, 0.16), transparent 30%),
+        linear-gradient(118deg, #103525 0%, #123c2a 56%, #1d5639 100%);
+    color: #fff;
+    font-family: 'Barlow', 'Segoe UI', sans-serif;
+    box-sizing: border-box;
+}
+
+.it-login-page *,
+.it-login-page *::before,
+.it-login-page *::after {
+    box-sizing: border-box;
+}
+
+.it-login-brand {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+    min-height: 100%;
+    padding: clamp(4px, 2vw, 18px) 0;
+}
+
+.it-login-logo {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 10px;
+    color: #fff;
+    text-decoration: none;
+}
+
+.it-login-logo:hover {
+    color: #fff;
+    text-decoration: none;
+}
+
+.it-login-logo-mark {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 2px;
+    background: var(--login-mint);
+    color: var(--login-forest-deep);
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.it-login-logo-word {
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.it-login-brand-copy {
+    max-width: 660px;
+    margin-block: clamp(38px, 8vh, 100px);
+}
+
+.it-login-kicker,
+.it-login-eyebrow {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+.it-login-kicker {
+    color: var(--login-mint);
+}
+
+.it-login-eyebrow {
+    color: var(--login-forest);
+}
+
+.it-login-brand-copy h1 {
+    max-width: 10ch;
+    margin: 16px 0 0;
+    color: #fff;
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    font-size: clamp(54px, 6.2vw, 88px);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 0.88;
+    text-wrap: balance;
+}
+
+.it-login-brand-copy h1 span {
+    color: var(--login-mint);
+}
+
+.it-login-brand-lede {
+    max-width: 48ch;
+    margin: 22px 0 0;
+    color: rgba(236, 247, 239, 0.72);
+    font-size: 15px;
+    line-height: 1.62;
+}
+
+.it-login-points {
+    display: grid;
+    gap: 9px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.it-login-points li {
+    position: relative;
+    padding-left: 17px;
+    color: rgba(236, 247, 239, 0.68);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.it-login-points li::before {
+    position: absolute;
+    top: 0.55em;
+    left: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--login-mint);
+    content: '';
+}
+
+.it-login-brand-foot {
+    margin: 0;
+    color: rgba(236, 247, 239, 0.42);
+    font-size: 11.5px;
+    line-height: 1.5;
+}
+
+.it-login-panel {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    padding: 8px 0;
+}
+
+.it-login-card {
+    width: min(430px, 100%);
+    padding: clamp(22px, 3.4vw, 34px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top: 3px solid var(--login-forest);
+    background: var(--login-paper);
+    color: var(--login-ink);
+    box-shadow: 18px 18px 0 rgba(0, 0, 0, 0.13);
+}
+
+.it-login-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 17px;
+    border-bottom: 1px solid var(--login-line);
+}
+
+.it-login-card-mark {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 2px;
+    background: var(--login-forest);
+    color: #fff;
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.it-login-card-head h2 {
+    margin: 3px 0 0;
+    color: var(--login-forest-deep);
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 0.98;
+}
+
+.it-login-card .oe_login_form {
+    margin-top: 20px;
+}
+
+.it-login-card .form-label {
+    margin-bottom: 5px;
+    color: var(--login-forest-deep);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.it-login-card .form-control {
+    min-height: 46px;
+    border: 1px solid #93a496;
+    border-radius: 3px;
+    background: #fff;
+    color: var(--login-ink);
+    font-family: 'Barlow', 'Segoe UI', sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.it-login-card .form-control:focus {
+    border-color: var(--login-forest);
+    box-shadow: 0 0 0 3px rgba(22, 69, 46, 0.14);
+    outline: 0;
+}
+
+.it-login-card .form-control::placeholder {
+    color: #78877a;
+    opacity: 1;
+}
+
+.it-login-card .oe_login_buttons {
+    display: grid;
+    gap: 8px;
+    padding-top: 13px;
+}
+
+.it-login-card .oe_login_buttons .btn-primary {
+    min-height: 46px;
+    border: 0;
+    border-radius: 3px;
+    background: var(--login-forest);
+    color: #fff;
+    font-family: 'Barlow', 'Segoe UI', sans-serif;
+    font-size: 14.5px;
+    font-weight: 600;
+}
+
+.it-login-card .oe_login_buttons .btn-primary:hover {
+    background: #1d5639;
+}
+
+.it-login-card .o_login_auth {
+    display: grid;
+    gap: 8px;
+}
+
+.it-login-card .alert {
+    margin-top: 12px;
+    border: 0;
+    border-left: 3px solid #a33a2b;
+    border-radius: 0;
+    background: #fbeae6;
+    color: #a33a2b;
+    font-size: 13px;
+}
+
+.it-login-card .alert-success {
+    border-left-color: #1d5b3a;
+    background: #e8f4eb;
+    color: #1d5b3a;
+}
+
+.it-login-card .input-group .btn {
+    border-color: #93a496;
+    background: #e4e8df;
+    color: var(--login-ink);
+}
+
+.it-login-back {
+    margin-top: 20px;
+    padding-top: 13px;
+    border-top: 1px solid var(--login-line);
+}
+
+.it-login-back a {
+    color: var(--login-forest);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.it-login-back a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+    .it-login-page {
+        grid-template-columns: 1fr;
+        gap: 22px;
+        padding: clamp(14px, 5vw, 30px);
+    }
+
+    .it-login-brand {
+        min-height: auto;
+        padding: 0;
+    }
+
+    .it-login-brand-copy {
+        margin: 28px 0 22px;
+    }
+
+    .it-login-brand-copy h1 {
+        max-width: 14ch;
+        font-size: clamp(42px, 8vw, 58px);
+    }
+
+    .it-login-brand-lede {
+        margin-top: 14px;
+    }
+
+    .it-login-points {
+        display: none;
+    }
+
+    .it-login-panel {
+        padding-bottom: 16px;
+    }
+
+    .it-login-card {
+        width: min(520px, 100%);
+        box-shadow: 9px 9px 0 rgba(0, 0, 0, 0.12);
+    }
+}
+
+@media (max-width: 560px) {
+    .it-login-page {
+        padding: 12px;
+    }
+
+    .it-login-logo-word {
+        font-size: 24px;
+    }
+
+    .it-login-brand-copy {
+        margin: 20px 0 18px;
+    }
+
+    .it-login-brand-copy h1 {
+        font-size: clamp(38px, 12vw, 48px);
+    }
+
+    .it-login-brand-lede {
+        font-size: 13.5px;
+    }
+
+    .it-login-card {
+        padding: 18px 15px;
+    }
+
+    .it-login-card-head h2 {
+        font-size: 25px;
+    }
+}

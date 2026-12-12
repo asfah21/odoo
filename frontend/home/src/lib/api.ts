@@ -455,6 +455,17 @@ export async function downloadRequestExcel(
         }
         throw new ApiError(message, code, response.status);
     }
+    const contentType = response.headers.get('content-type') || '';
+    if (
+        contentType &&
+        !/spreadsheetml|octet-stream|application\/zip/i.test(contentType)
+    ) {
+        throw new ApiError(
+            'Server mengembalikan file yang bukan Excel. Periksa sesi login atau template export.',
+            'excel_invalid',
+            response.status,
+        );
+    }
     const blob = await response.blob();
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
