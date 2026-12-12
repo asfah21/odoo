@@ -421,6 +421,52 @@ export function fulfillMaterialRequest(
     );
 }
 
+export async function downloadRequestExcel(
+    type: RequestType,
+    id: number,
+    name: string,
+): Promise<void> {
+    let response: Response;
+    try {
+        response = await fetch(`${API_BASE}/requests/${type}/${id}/excel`, {
+            headers: {
+                Accept:
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            },
+            credentials: 'same-origin',
+        });
+    } catch {
+        throw new ApiError(
+            'Tidak bisa mengunduh Excel. Periksa koneksi Anda.',
+            'network',
+        );
+    }
+    if (!response.ok) {
+        let message = 'Excel tidak dapat dibuat.';
+        let code = 'excel_error';
+        try {
+            const payload = (await response.json()) as {
+                error?: { code?: string; message?: string };
+            };
+            message = payload?.error?.message || message;
+            code = payload?.error?.code || code;
+        } catch {
+            // Keep fallback.
+        }
+        throw new ApiError(message, code, response.status);
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${name.replace(/[\\/:*?"<>|]+/g, '_')}.xlsx`;
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export async function downloadRequestPdf(
     type: RequestType,
     id: number,

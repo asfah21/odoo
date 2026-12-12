@@ -85,6 +85,16 @@ OFFICER_TYPES = ('handover', 'item-handover', 'asset-return')
 SUBMITTABLE_TYPES = ('asset-request', 'account-request', 'material-request')
 ALL_TYPES = tuple(TYPE_CONFIG)
 
+EXCEL_METHODS = {
+    'asset-request': 'export_asset_request_excel',
+    'account-request': 'export_account_request_excel',
+    'material-request': 'export_material_request_excel',
+    'damage-report': 'export_damage_report_excel',
+    'handover': 'export_handover_excel',
+    'item-handover': 'export_item_handover_excel',
+    'asset-return': 'export_asset_return_excel',
+}
+
 # Kept for backwards-compatible imports from earlier phase-1 code.
 PHASE1_TYPES = EMPLOYEE_TYPES
 
@@ -1611,6 +1621,66 @@ class ITAssetHomePortalController(http.Controller):
             ('X-Content-Type-Options', 'nosniff'),
         ]
         return request.make_response(pdf_content, headers=headers)
+
+    @http.route(
+        '/ui/api/home/requests/<string:rtype>/<int:record_id>/excel',
+        type='http',
+        auth='public',
+        methods=['GET'],
+        csrf=False,
+    )
+    @api_route
+    def request_excel(self, rtype, record_id, **kwargs):
+        error = self._guard(auth=True)
+        if error:
+            return error
+        method_name = EXCEL_METHODS.get(rtype)
+        if not method_name:
+            return self._error('invalid_type', _('Excel tidak tersedia.'), 404)
+        record, error = self._get_record(rtype, record_id)
+        if error:
+            return error
+        action = getattr(record, method_name)()
+        url = action.get('url') if isinstance(action, dict) else ''
+        match = re.search(r'/web/content/(\d+)', url or '')
+        attachment = request.env['ir.attachment'].browse(
+            int(match.group(1))
+        ).exists() if match else request.env['ir.attachment']
+        if not attachment:
+            attachment = request.env['ir.attachment'].search([
+                ('res_model', '=', TYPE_CONFIG[rtype]['model']),
+                ('res_id', '=', record.id),
+                (
+                    'mimetype', '=',
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ),
+            ], order='id desc', limit=1)
+        if not attachment:
+            return self._error(
+                'excel_missing',
+                _('File Excel tidak dapat dibuat.'),
+                500,
+            )
+        datas = attachment.datas or b''
+        file_data = base64.b64decode(datas) if isinstance(datas, str) else datas
+        filename = re.sub(
+            r'[^A-Za-z0-9._-]+',
+            '_',
+            attachment.name or 'document.xlsx',
+        )
+        headers = [
+            (
+                'Content-Type',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ),
+            (
+                'Content-Disposition',
+                'attachment; filename="%s"' % filename,
+            ),
+            ('Cache-Control', 'no-store'),
+            ('X-Content-Type-Options', 'nosniff'),
+        ]
+        return request.make_response(file_data, headers=headers)
 
     # ------------------------------------------------------------------
     # SvelteKit static frontend

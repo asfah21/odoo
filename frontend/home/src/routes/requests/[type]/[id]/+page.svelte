@@ -7,6 +7,7 @@
     import Spinner from '$lib/components/Spinner.svelte';
     import {
         ApiError,
+        downloadRequestExcel,
         downloadRequestPdf,
         fulfillMaterialRequest,
         getRequest,
@@ -41,6 +42,7 @@
     let record: RequestDetail | null = null;
     let submitting = false;
     let pdfBusy = false;
+    let excelBusy = false;
     let actionBusy = false;
     let signatureData = '';
     let signatureBusy = false;
@@ -165,6 +167,23 @@
             actionError = err instanceof Error ? err.message : 'PDF gagal diunduh.';
         } finally {
             pdfBusy = false;
+        }
+    }
+
+    async function downloadExcel() {
+        if (!record || excelBusy) return;
+        actionError = '';
+        excelBusy = true;
+        try {
+            await downloadRequestExcel(record.type, record.id, record.name);
+        } catch (err) {
+            if (err instanceof ApiError && err.status === 401) {
+                redirectToLogin(`${base}/requests/${record.type}/${record.id}`);
+                return;
+            }
+            actionError = err instanceof Error ? err.message : 'Excel gagal diunduh.';
+        } finally {
+            excelBusy = false;
         }
     }
 
@@ -359,6 +378,14 @@
                             on:click={downloadPdf}
                         >
                             {pdfBusy ? 'Menyiapkan PDF…' : 'Unduh PDF'}
+                        </button>
+                        <button
+                            type="button"
+                            class="btn btn-secondary btn-sm"
+                            disabled={excelBusy}
+                            on:click={downloadExcel}
+                        >
+                            {excelBusy ? 'Menyiapkan Excel…' : 'Unduh Excel'}
                         </button>
                     {/if}
                 </div>

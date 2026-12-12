@@ -67,9 +67,17 @@ npm run dev
 
 Default: `http://localhost:5173/ui/home`.
 
-Vite mem-proxy `/ui/api` dan `/web` ke Odoo (`ODOO_URL`, default
-`http://localhost:8069`). Login memakai halaman Odoo, jadi tidak ada form
-password terpisah.
+Untuk mengakses dari mesin lain di jaringan server:
+
+```bash
+npm run dev:host
+# buka http://IP-SERVER:5173/ui/home
+```
+
+Vite mem-proxy `/ui/api`, `/web`, dan `/ui/ticket` ke Odoo (`ODOO_URL`,
+default `http://localhost:8069`). Login memakai halaman Odoo, jadi tidak ada
+form password terpisah. Perubahan UI langsung hot-reload tanpa build/copy
+ke `static/home`; build hanya diperlukan saat release production.
 
 ## Access model
 
@@ -104,6 +112,7 @@ Semua endpoint memakai prefix `/ui/api/home`.
 | POST | `/requests/asset-return/<id>/lines` | Simpan kondisi/catatan item |
 | POST | `/requests/material-request/<id>/fulfill` | Fulfillment material |
 | GET | `/requests/<type>/<id>/pdf` | Unduh PDF |
+| GET | `/requests/<type>/<id>/excel` | Unduh Excel |
 
 `type` yang tersedia:
 
@@ -139,7 +148,9 @@ Status yang dipakai: `400` validasi, `401` belum login, `403` akses/CSRF,
 
 ## Batasan saat ini
 
-- Export Excel belum diekspos ke portal.
+- Excel memakai template dan method existing di `it_asset`; Asset Return
+  dibatasi 17 baris item oleh template Excel, gunakan PDF untuk dokumen lebih
+  besar.
 - Baris material/aksesori/item yang sudah tersimpan tidak dapat dihapus dari
   portal karena ACL `unlink` karyawan/officer memang tidak diberikan; baris
   baru bisa dihapus sebelum disimpan.

@@ -21,6 +21,38 @@ Vite mem-proxy:
 Tidak ada halaman password sendiri. Formulir internal mengarahkan ke
 `/web/login?redirect=...` dan kembali ke halaman yang diminta.
 
+## Iterasi UI tanpa build/deploy
+
+Untuk perubahan tampilan sehari-hari, jangan build dan copy ke module Odoo.
+Jalankan Vite dev server:
+
+```bash
+cd /opt/odoo/frontend/home
+npm run dev:host
+```
+
+Lalu buka:
+
+```text
+http://IP-SERVER:5173/ui/home
+```
+
+Vite mem-proxy `/ui/api`, `/web`, dan `/ui/ticket` ke Odoo, jadi login,
+sesi, dan API tetap berjalan. Setiap perubahan di `src/**` langsung
+hot-reload tanpa restart Odoo dan tanpa menyalin ke `static/home`.
+
+Jika port 5173 tidak boleh terbuka ke jaringan, gunakan SSH tunnel dari
+komputer lokal:
+
+```bash
+ssh -L 5173:localhost:5173 user@server
+```
+
+Lalu buka `http://localhost:5173/ui/home`.
+
+Build + copy ke module hanya diperlukan saat akan merilis ke production
+atau setelah perubahan backend/API.
+
 ## Build
 
 Default base path adalah `/ui/home`:
@@ -89,4 +121,5 @@ form yang sesuai.
 - Formulir officer aktif untuk user dengan grup `it_asset.group_it_asset_officer`.
 - Detail dokumen officer menyediakan signature pad, load item pengembalian,
   approval, dan modal fulfillment material.
+- Detail dokumen menyediakan unduhan PDF dan Excel.
 - `npm run check` dan `npm run build` harus lulus sebelum deploy.
