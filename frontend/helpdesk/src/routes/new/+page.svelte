@@ -2,6 +2,7 @@
     import { onMount, tick } from 'svelte';
     import { goto } from '$app/navigation';
     import { base } from '$app/paths';
+    import PageHeader from '$lib/components/PageHeader.svelte';
     import {
         ApiError,
         createTicket,
@@ -109,26 +110,27 @@
 </script>
 
 <svelte:head>
-    <title>Buat tiket — IT Helpdesk</title>
+    <title>Buat tiket · IT Helpdesk</title>
 </svelte:head>
 
-<section class="page-head">
-    <div class="frame">
-        <nav class="crumbs" aria-label="Breadcrumb">
-            <a href="{base}/">Beranda</a>
-            <span class="sep" aria-hidden="true">/</span>
-            <span>Buat tiket</span>
-        </nav>
-        <h1>Buat tiket</h1>
-        <p class="page-head-lede">
-            Isi form singkat. Kami hubungi Anda lewat email atau WhatsApp.
-        </p>
-    </div>
-</section>
+<PageHeader
+    title="Buat tiket"
+    lede="Isi form singkat. Kami hubungi Anda lewat email atau WhatsApp."
+    crumbs={[
+        { label: 'Beranda', href: `${base}/` },
+        { label: 'Buat tiket' },
+    ]}
+/>
 
 <section class="form-page">
     <div class="frame form-layout">
         <form class="form-sheet" onsubmit={submit} novalidate>
+            <div class="form-sheet-head">
+                <p class="form-sheet-note">
+                    Kolom bertanda <span class="required-mark">*</span> wajib diisi.
+                </p>
+            </div>
+
             <section class="form-section" aria-labelledby="about-heading">
                 <div class="form-section-head">
                     <h2 id="about-heading">Tentang Anda</h2>
@@ -137,7 +139,9 @@
 
                 <div class="field-row">
                     <div class="field-row-label">
-                        <label class="field-label" for="name">Nama</label>
+                        <label class="field-label" for="name">
+                            Nama <span class="required-mark" aria-hidden="true">*</span>
+                        </label>
                     </div>
                     <div class="field-row-control">
                         <input
@@ -160,7 +164,9 @@
 
                 <div class="field-row">
                     <div class="field-row-label">
-                        <label class="field-label" for="contact">Kontak</label>
+                        <label class="field-label" for="contact">
+                            Kontak <span class="required-mark" aria-hidden="true">*</span>
+                        </label>
                         <p class="row-hint">Pilih salah satu.</p>
                     </div>
                     <div class="field-row-control">
@@ -222,11 +228,14 @@
 
                 <div class="field-row">
                     <div class="field-row-label">
-                        <label class="field-label" for="message">Apa yang terjadi?</label>
+                        <label class="field-label" for="message">
+                            Apa yang terjadi?
+                            <span class="required-mark" aria-hidden="true">*</span>
+                        </label>
                         <p class="row-hint">Sebutkan perangkat dan lokasi kalau perlu.</p>
                     </div>
                     <div class="field-row-control">
-                        <p class="char-count text-right" aria-hidden="true">
+                        <p class="char-count" aria-hidden="true">
                             {message.length}/{limits.message_max}
                         </p>
                         <textarea
@@ -343,7 +352,7 @@
                 </div>
 
                 {#if formError}
-                    <div id="form-error" class="alert-error mt-4" role="alert" tabindex="-1">
+                    <div id="form-error" class="alert-error" role="alert" tabindex="-1">
                         {formError}
                     </div>
                 {/if}
@@ -354,7 +363,7 @@
                     </p>
                     <button
                         type="submit"
-                        class="btn btn-primary btn-lg"
+                        class="btn btn-primary"
                         disabled={submitting}
                         aria-busy={submitting}
                     >
@@ -365,13 +374,13 @@
         </form>
 
         <aside class="form-aside" aria-label="Informasi layanan">
-            <div class="aside-block">
+            <div class="aside-card">
                 <h2 class="aside-title">Jam layanan</h2>
                 <p>
                     Tim IT membalas pada jam kerja. Di luar jam kerja, tiket tetap masuk.
                 </p>
             </div>
-            <div class="aside-block">
+            <div class="aside-card">
                 <h2 class="aside-title">Kalau mendesak</h2>
                 <p>Hubungi tim IT lewat nomor kantor. Tiket tetap berguna untuk catatan.</p>
             </div>

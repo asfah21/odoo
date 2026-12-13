@@ -11,6 +11,7 @@
     import StatusBadge from '$lib/components/StatusBadge.svelte';
     import StatusRail from '$lib/components/StatusRail.svelte';
     import Spinner from '$lib/components/Spinner.svelte';
+    import PageHeader from '$lib/components/PageHeader.svelte';
 
     let ticket: PublicTicket | null = null;
     let loading = true;
@@ -44,20 +45,18 @@
 </script>
 
 <svelte:head>
-    <title>Status tiket — IT Helpdesk</title>
+    <title>Status tiket · IT Helpdesk</title>
 </svelte:head>
 
-<section class="page-head">
-    <div class="frame">
-        <nav class="crumbs" aria-label="Breadcrumb">
-            <a href="{base}/">Beranda</a>
-            <span class="sep" aria-hidden="true">/</span>
-            <a href="{base}/track">Lacak tiket</a>
-        </nav>
-        <h1>Status tiket</h1>
-        <p class="page-head-lede">Pantau posisi tiket dan riwayat penanganannya.</p>
-    </div>
-</section>
+<PageHeader
+    title="Status tiket"
+    lede="Pantau posisi tiket dan riwayat penanganannya."
+    crumbs={[
+        { label: 'Beranda', href: `${base}/` },
+        { label: 'Lacak tiket', href: `${base}/track` },
+        { label: 'Status tiket' },
+    ]}
+/>
 
 <section class="ticket-page">
     <div class="frame">
@@ -71,7 +70,7 @@
                 <p>{error}</p>
                 <div class="empty-actions">
                     <a href="{base}/track" class="btn btn-primary">Coba lagi</a>
-                    <a href="{base}/new" class="btn btn-outline">Buat tiket</a>
+                    <a href="{base}/new" class="btn btn-secondary">Buat tiket</a>
                 </div>
             </div>
         {:else if ticket}
@@ -96,7 +95,7 @@
                     <p>
                         Tiket ini sudah ditutup. Kalau masalahnya masih terjadi, buat tiket baru.
                     </p>
-                    <a href="{base}/new" class="btn btn-outline">Buat tiket baru</a>
+                    <a href="{base}/new" class="btn btn-secondary">Buat tiket baru</a>
                 </div>
             {:else}
                 <StatusRail statusCode={ticket.status_code} />
@@ -137,7 +136,7 @@
                     <dl class="meta-list">
                         <div class="meta-row">
                             <dt>Kategori</dt>
-                            <dd>{ticket.category || 'Tanpa kategori'}</dd>
+                            <dd>{ticket.category || 'Belum dikategorikan'}</dd>
                         </div>
                         <div class="meta-row">
                             <dt>Dibuat</dt>
@@ -151,7 +150,7 @@
 
                     <p class="meta-note">
                         Catatan internal tim IT tidak ditampilkan. Simpan link halaman ini untuk
-                        melihat update berikutnya.
+                        melihat pembaruan berikutnya.
                     </p>
                 </aside>
             </div>

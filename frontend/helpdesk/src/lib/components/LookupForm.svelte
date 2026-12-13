@@ -43,7 +43,9 @@
 <form class="lookup-form" class:is-wide={wide} onsubmit={submit} novalidate>
     <div class="lookup-fields" class:is-wide={wide}>
         <div>
-            <label class="field-label" for="lookup-code">Nomor tiket</label>
+            <label class="field-label" for="lookup-code">
+                Nomor tiket <span class="required-mark" aria-hidden="true">*</span>
+            </label>
             <input
                 id="lookup-code"
                 name="ticket_code"
@@ -53,12 +55,16 @@
                 autocomplete="off"
                 autocapitalize="off"
                 spellcheck="false"
+                aria-invalid={error ? 'true' : undefined}
+                aria-describedby={error ? 'lookup-error' : undefined}
                 required
             />
         </div>
 
         <div>
-            <label class="field-label" for="lookup-contact">Email atau WhatsApp</label>
+            <label class="field-label" for="lookup-contact">
+                Email atau WhatsApp <span class="required-mark" aria-hidden="true">*</span>
+            </label>
             <input
                 id="lookup-contact"
                 name="contact"
@@ -67,13 +73,15 @@
                 placeholder="Kontak saat membuat tiket"
                 autocomplete="email"
                 spellcheck="false"
+                aria-invalid={error ? 'true' : undefined}
+                aria-describedby={error ? 'lookup-error' : undefined}
                 required
             />
         </div>
     </div>
 
     {#if error}
-        <div id="lookup-error" class="alert-error mt-4" role="alert" tabindex="-1">
+        <div id="lookup-error" class="alert-error" role="alert" tabindex="-1">
             {error}
         </div>
     {/if}

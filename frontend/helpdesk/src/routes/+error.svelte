@@ -6,7 +6,7 @@
 </script>
 
 <svelte:head>
-    <title>{isNotFound ? 'Halaman tidak ditemukan' : 'Terjadi kesalahan'} — IT Helpdesk</title>
+    <title>{isNotFound ? 'Halaman tidak ditemukan' : 'Terjadi kesalahan'} · IT Helpdesk</title>
 </svelte:head>
 
 <div class="frame">
@@ -20,7 +20,7 @@
         </p>
         <div class="empty-actions">
             <a href="{base}/" class="btn btn-primary">Ke beranda</a>
-            <a href="{base}/track" class="btn btn-outline">Lacak tiket</a>
+            <a href="{base}/track" class="btn btn-secondary">Lacak tiket</a>
         </div>
     </div>
 </div>

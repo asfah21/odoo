@@ -3,6 +3,18 @@
 Frontend publik untuk `it_asset.ticket`, dibuat dengan SvelteKit + Tailwind.
 Tidak memakai layout/template Odoo.
 
+## Design system
+
+Aplikasi ini memakai sistem visual yang sama dengan portal `/ui/home`:
+Inter, palet hijau GSI, kontrol 42px, kartu ber-border tipis, dan satu set
+komponen bersama. Implementasinya:
+
+- `src/app.css` — Tailwind, font Inter, token, reset, dan frame.
+- `src/lib/styles/components.css` — komponen bersama.
+- `src/lib/styles/pages.css` — komposisi halaman dan responsive.
+
+Dokumen acuan lengkap ada di [`../home/DESIGN_SYSTEM.md`](../home/DESIGN_SYSTEM.md).
+
 ## Requirements
 
 - Node.js 20+

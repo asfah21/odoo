@@ -1,6 +1,7 @@
 <script lang="ts">
     import '../app.css';
-    import '../app-theme.css';
+    import '$lib/styles/components.css';
+    import '$lib/styles/pages.css';
     import { base } from '$app/paths';
     import { page } from '$app/stores';
 
@@ -19,7 +20,7 @@
 
 <a class="skip-link" href="#main">Lewati ke konten</a>
 
-<div class="flex min-h-screen flex-col">
+<div class="app-shell">
     <header class="site-head">
         <div class="frame site-head-inner">
             <a class="brand" href="{base}/" aria-label="IT Helpdesk GSI, ke beranda">
@@ -46,12 +47,12 @@
             </nav>
 
             {#if showCta}
-                <a href="{base}/new" class="btn btn-mint btn-sm nav-cta">Buat tiket</a>
+                <a href="{base}/new" class="btn btn-primary btn-sm nav-cta">Buat tiket</a>
             {/if}
         </div>
     </header>
 
-    <main id="main" class="flex-1">
+    <main id="main">
         <slot />
     </main>
 

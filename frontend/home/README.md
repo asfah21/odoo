@@ -132,7 +132,7 @@ form yang sesuai.
 
 ## Catatan
 
-- Ticket publik tetap di `/ui/ticket` dan tidak diubah.
+- Ticket publik di `/ui/ticket` memakai sistem visual yang sama, tetapi tetap aplikasi terpisah tanpa login.
 - Formulir officer aktif untuk user dengan grup `it_asset.group_it_asset_officer`.
 - Detail dokumen officer menyediakan signature pad, load item pengembalian,
   approval, dan modal fulfillment material.

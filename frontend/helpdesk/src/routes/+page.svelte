@@ -5,38 +5,41 @@
     const steps = [
         { title: 'Kirim tiket', text: 'Isi nama, kontak, dan cerita singkat.' },
         { title: 'Tim IT menindaklanjuti', text: 'Kami hubungi lewat email atau WhatsApp.' },
-        { title: 'Pantau status', text: 'Buka link tracking kapan saja.' },
+        { title: 'Pantau status', text: 'Buka link status kapan saja.' },
     ];
 </script>
 
 <svelte:head>
-    <title>Bantuan IT — GSI</title>
+    <title>Bantuan IT · IT Helpdesk</title>
 </svelte:head>
 
-<section class="frame hd-home">
-    <div class="hd-home-copy">
-        <h1>Butuh bantuan IT?</h1>
-        <p class="hd-lede">
-            Buat tiket tanpa akun. Tim IT akan menindaklanjuti lewat email atau WhatsApp.
-        </p>
-        <div class="hd-actions">
-            <a href="{base}/new" class="btn btn-primary btn-lg">Buat tiket</a>
-            <a href="{base}/track" class="btn btn-secondary btn-lg">Lacak tiket</a>
+<div class="hd-hero">
+    <section class="frame hd-home">
+        <div class="hd-home-copy">
+            <h1>Butuh bantuan IT?</h1>
+            <p class="hd-lede">
+                Buat tiket tanpa akun. Tim IT akan menindaklanjuti lewat email atau WhatsApp.
+            </p>
+            <div class="hd-actions">
+                <a href="{base}/new" class="btn btn-primary">Buat tiket</a>
+                <a href="{base}/track" class="btn btn-secondary">Lacak tiket</a>
+            </div>
         </div>
-    </div>
 
-    <aside class="hd-lookup" aria-labelledby="lookup-title">
-        <h2 id="lookup-title">Cek status tiket</h2>
-        <p>Masukkan nomor tiket dan kontak yang dipakai saat melapor.</p>
-        <LookupForm />
-    </aside>
-</section>
+        <aside class="hd-lookup" aria-labelledby="lookup-title">
+            <h2 id="lookup-title">Cek status tiket</h2>
+            <p>Masukkan nomor tiket dan kontak yang dipakai saat melapor.</p>
+            <LookupForm />
+        </aside>
+    </section>
+</div>
 
 <section class="frame hd-steps" aria-labelledby="steps-title">
     <h2 id="steps-title">Cara kerjanya</h2>
     <ol class="hd-steps-list">
-        {#each steps as step}
+        {#each steps as step, index}
             <li class="hd-step">
+                <span class="hd-step-number" aria-hidden="true">{index + 1}</span>
                 <h3>{step.title}</h3>
                 <p>{step.text}</p>
             </li>

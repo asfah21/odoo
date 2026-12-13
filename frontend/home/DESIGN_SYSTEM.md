@@ -15,7 +15,7 @@ Principles:
 3. **One accent.** Green is reserved for primary actions, links, active states, and the brand mark.
 4. **Compact but calm.** Standard density: 42px controls, 56px table rows, 8px card radius.
 5. **Accessible by default.** Visible focus, readable contrast, keyboard support, and reduced-motion behaviour are part of the contract.
-6. **Public and internal are distinct.** Ticket pages at `/ui/ticket` keep their own visual language. This system applies to `/ui/home`.
+6. **Public and internal are distinct.** Ticket pages at `/ui/ticket` share the same tokens and components but remain a separate, no-login app. Authentication applies only to `/ui/home`.
 
 The visual identity comes from the reference in `ximg/`: green `#3F7A1C`, soft green surfaces, slate text, hairline borders, and a cool canvas. We borrow its structure — top bar, title band, white cards, underlined tabs, pill statuses, aside — not its raw dimensions.
 
@@ -220,7 +220,7 @@ Test at 375, 390, 768, 1024, 1280, and 1440. The page must never scroll horizont
 - Reusable components live in `src/lib/components/`:
   `PageHeader`, `ServiceCard`, `StatusBadge`, `FieldRow`, `FormShell`, `SearchSelect`, `SignaturePad`, `Spinner`, `Icon`.
 - Keep API contracts, permissions, routing, document states, signatures, and stock behaviour untouched when editing presentation.
-- `/ui/ticket` is a separate app with its own stylesheet.
+- `/ui/ticket` is a separate app with its own stylesheet files, but it uses the same tokens, typography, and component patterns described here.
 
 ## 11. Do / Don't
 

@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { base } from '$app/paths';
+    import PageHeader from '$lib/components/PageHeader.svelte';
     import StatusBadge from '$lib/components/StatusBadge.svelte';
     import Spinner from '$lib/components/Spinner.svelte';
     import type { CreateTicketResponse } from '$lib/api';
@@ -41,22 +42,17 @@
 </script>
 
 <svelte:head>
-    <title>Tiket terkirim — IT Helpdesk</title>
+    <title>Tiket terkirim · IT Helpdesk</title>
 </svelte:head>
 
-<section class="page-head">
-    <div class="frame">
-        <nav class="crumbs" aria-label="Breadcrumb">
-            <a href="{base}/">Beranda</a>
-            <span class="sep" aria-hidden="true">/</span>
-            <span>Tiket terkirim</span>
-        </nav>
-        <h1>Tiket terkirim</h1>
-        <p class="page-head-lede">
-            Simpan nomor tiket dan link di bawah. Kami hubungi lewat kontak yang diisi.
-        </p>
-    </div>
-</section>
+<PageHeader
+    title="Tiket terkirim"
+    lede="Simpan nomor tiket dan link di bawah. Kami hubungi lewat kontak yang diisi."
+    crumbs={[
+        { label: 'Beranda', href: `${base}/` },
+        { label: 'Tiket terkirim' },
+    ]}
+/>
 
 <section class="success-page">
     <div class="frame">
@@ -72,7 +68,7 @@
                 </p>
                 <div class="empty-actions">
                     <a href="{base}/new" class="btn btn-primary">Buat tiket</a>
-                    <a href="{base}/track" class="btn btn-outline">Lacak tiket</a>
+                    <a href="{base}/track" class="btn btn-secondary">Lacak tiket</a>
                 </div>
             </div>
         {:else}
@@ -111,9 +107,9 @@
                             </button>
                         </div>
                         <p class="field-hint">Buka kapan saja. Tidak perlu login.</p>
-                        <a href={trackingUrl} class="btn btn-primary tracking-open">Buka tracking</a>
+                        <a href={trackingUrl} class="btn btn-primary tracking-open">Lihat status tiket</a>
                         <p class="sr-only" aria-live="polite">
-                            {copied ? 'Link tracking disalin.' : ''}
+                            {copied ? 'Link status tiket disalin.' : ''}
                         </p>
                         {#if copyFailed}
                             <p class="field-error">
@@ -143,13 +139,13 @@
                         </li>
                         <li class="next-step">
                             <p>
-                                <strong>Status berubah</strong> di halaman tracking.
+                                <strong>Status berubah</strong> di halaman status tiket.
                             </p>
                         </li>
                     </ol>
 
                     <div class="next-actions">
-                        <a href="{base}/new" class="btn btn-outline btn-block">Buat tiket lagi</a>
+                        <a href="{base}/new" class="btn btn-secondary btn-block">Buat tiket lagi</a>
                     </div>
                 </aside>
             </div>

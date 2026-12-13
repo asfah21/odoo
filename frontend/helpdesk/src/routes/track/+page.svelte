@@ -1,25 +1,21 @@
 <script lang="ts">
     import { base } from '$app/paths';
     import LookupForm from '$lib/components/LookupForm.svelte';
+    import PageHeader from '$lib/components/PageHeader.svelte';
 </script>
 
 <svelte:head>
-    <title>Lacak tiket — IT Helpdesk</title>
+    <title>Lacak tiket · IT Helpdesk</title>
 </svelte:head>
 
-<section class="page-head">
-    <div class="frame">
-        <nav class="crumbs" aria-label="Breadcrumb">
-            <a href="{base}/">Beranda</a>
-            <span class="sep" aria-hidden="true">/</span>
-            <span>Lacak tiket</span>
-        </nav>
-        <h1>Lacak tiket</h1>
-        <p class="page-head-lede">
-            Masukkan nomor tiket dan kontak yang dipakai saat melapor.
-        </p>
-    </div>
-</section>
+<PageHeader
+    title="Lacak tiket"
+    lede="Masukkan nomor tiket dan kontak yang dipakai saat melapor."
+    crumbs={[
+        { label: 'Beranda', href: `${base}/` },
+        { label: 'Lacak tiket' },
+    ]}
+/>
 
 <section class="form-page">
     <div class="frame form-layout">
@@ -35,7 +31,7 @@
         </div>
 
         <aside class="form-aside" aria-label="Bantuan pelacakan">
-            <div class="aside-block">
+            <div class="aside-card">
                 <h2 class="aside-title">Lupa nomor tiket?</h2>
                 <ul class="aside-list">
                     <li>Nomor tiket ada di email konfirmasi.</li>
@@ -44,7 +40,7 @@
                 </ul>
             </div>
 
-            <div class="aside-block">
+            <div class="aside-card">
                 <h2 class="aside-title">Belum pernah lapor?</h2>
                 <p>Buat tiket baru. Tim IT akan menindaklanjuti.</p>
                 <a class="text-link" href="{base}/new">Buat tiket</a>
