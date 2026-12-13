@@ -1,5 +1,6 @@
 <script lang="ts">
     import '../app.css';
+    import '../app-theme.css';
     import { base } from '$app/paths';
     import { page } from '$app/stores';
 

@@ -1,0 +1,162 @@
+/* Shared theme for the public home portal (/ui/home and /ui/home/login).
+   Other portal pages keep the existing design system. */
+
+@font-face {
+    font-family: 'Inter';
+    src: url('./fonts/inter-latin-var.woff2') format('woff2');
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+        U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+        U+FEFF, U+FFFD;
+}
+
+:root {
+    --ui-font: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+    --ui-canvas: #f7f9fc;
+    --ui-surface: #ffffff;
+    --ui-surface-muted: #f1f5f9;
+    --ui-surface-hover: #f8fafc;
+
+    --ui-ink: #111827;
+    --ui-ink-soft: #475569;
+    --ui-muted: #64748b;
+
+    --ui-border: #e2e8f0;
+    --ui-border-strong: #cbd5e1;
+
+    --ui-primary: #3f7a1c;
+    --ui-primary-hover: #356916;
+    --ui-primary-soft: #eef7e6;
+    --ui-primary-border: #d7eac6;
+
+    --ui-warning: #b45309;
+    --ui-warning-soft: #fef3c7;
+    --ui-danger: #b91c1c;
+    --ui-danger-soft: #fee2e2;
+    --ui-info: #2462af;
+    --ui-info-soft: #eff6ff;
+    --ui-success: #2f6a46;
+    --ui-success-soft: #ecfdf3;
+
+    --ui-radius-sm: 8px;
+    --ui-radius-md: 10px;
+    --ui-radius-lg: 12px;
+    --ui-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --ui-transition: 150ms ease;
+
+    /* Map the existing design-system tokens onto the refreshed palette so the
+       form, activity, and detail pages inherit the same visual language. */
+    --ds-canvas: var(--ui-canvas);
+    --ds-canvas-raised: var(--ui-surface);
+    --ds-surface: var(--ui-surface);
+    --ds-surface-muted: var(--ui-surface-muted);
+    --ds-surface-strong: var(--ui-border);
+    --ds-ink: var(--ui-ink);
+    --ds-ink-soft: var(--ui-ink-soft);
+    --ds-muted: var(--ui-muted);
+    --ds-muted-strong: var(--ui-ink-soft);
+    --ds-border: var(--ui-border);
+    --ds-border-strong: var(--ui-border-strong);
+    --ds-primary: var(--ui-primary);
+    --ds-primary-strong: var(--ui-primary-hover);
+    --ds-primary-soft: var(--ui-primary-soft);
+    --ds-primary-wash: #f7fbf3;
+    --ds-accent: var(--ui-warning);
+    --ds-success: var(--ui-success);
+    --ds-success-soft: var(--ui-success-soft);
+    --ds-warning: var(--ui-warning);
+    --ds-warning-soft: var(--ui-warning-soft);
+    --ds-danger: var(--ui-danger);
+    --ds-danger-soft: var(--ui-danger-soft);
+    --ds-info: var(--ui-info);
+    --ds-info-soft: var(--ui-info-soft);
+    --ds-ring: var(--ui-primary);
+    --ds-font-body: var(--ui-font);
+    --ds-font-display: var(--ui-font);
+    --ds-text-2xs: 11px;
+    --ds-text-xs: 12px;
+    --ds-text-sm: 12.5px;
+    --ds-text-base: 14px;
+    --ds-text-md: 14px;
+    --ds-text-lg: 16px;
+    --ds-text-xl: 18px;
+    --ds-text-2xl: 20px;
+    --ds-text-3xl: 26px;
+    --ds-text-4xl: 34px;
+    --ds-text-5xl: 44px;
+    --ds-radius-xs: 4px;
+    --ds-radius-sm: 8px;
+    --ds-radius-md: 10px;
+    --ds-radius-lg: 12px;
+    --ds-shadow-xs: var(--ui-shadow-xs);
+    --ds-shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.08);
+    --ds-shadow-md: 0 18px 40px rgba(15, 23, 42, 0.12);
+    --ds-container: 1080px;
+    --ds-header-height: 64px;
+    --ds-transition: var(--ui-transition);
+
+    /* Legacy aliases used by portal.css and the ticket-derived base styles. */
+    --forest-deep: var(--ui-primary-hover);
+    --forest: var(--ui-primary);
+    --forest-hover: var(--ui-primary-hover);
+    --forest-soft: #4e8a25;
+    --mint: var(--ui-primary-soft);
+    --mint-strong: var(--ui-primary-border);
+    --mint-wash: #f7fbf3;
+    --chalk: var(--ui-canvas);
+    --paper: var(--ui-surface);
+    --ink: var(--ui-ink);
+    --ink-soft: var(--ui-ink-soft);
+    --muted: var(--ui-muted);
+    --line: var(--ui-border);
+    --line-strong: var(--ui-border-strong);
+    --field-line: var(--ui-border-strong);
+    --secondary: var(--ui-surface-muted);
+    --secondary-hover: var(--ui-border);
+    --amber: var(--ui-warning);
+    --amber-soft: var(--ui-warning-soft);
+    --red: var(--ui-danger);
+    --red-soft: var(--ui-danger-soft);
+    --blue: var(--ui-info);
+    --blue-soft: var(--ui-info-soft);
+    --focus: var(--ui-primary);
+    --frame-max: var(--ds-container);
+    --pad: clamp(20px, 3vw, 32px);
+    --font-body: var(--ui-font);
+    --font-display: var(--ui-font);
+}
+
+body {
+    background: var(--ui-canvas);
+    color: var(--ui-ink);
+    font-family: var(--ui-font);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+    font-family: var(--ui-font);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+}
+
+:focus-visible {
+    outline-color: var(--ui-primary);
+}
+
+::selection {
+    background: var(--ui-primary-soft);
+    color: var(--ui-primary-hover);
+}
+
+.home-page,
+.login-page {
+    color: var(--ui-ink);
+}

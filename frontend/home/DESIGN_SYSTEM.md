@@ -169,12 +169,12 @@ Rules: descriptive labels, no icon-only buttons unless an accessible name is pro
 
 ### Home service cards
 
-`ServiceCard.svelte` renders `.ds-service`:
+`ServiceCard.svelte` renders `.hm-service` on `/ui/home`:
 
-- 38px icon tile, 26px title, quiet description, footer note.
+- 44px icon tile, 16px title, one-line description, optional lock icon.
 - The whole card is a button; keyboard and pointer behave the same.
-- Locked cards show a short amber badge (`Perlu login Odoo` or `Data karyawan belum terhubung`).
-- Never add a second CTA inside the card.
+- Locked cards show only a lock icon with a hidden accessible label (`Perlu login` or `Data karyawan belum terhubung`).
+- No kicker, footer note, or second CTA inside the card.
 
 ### Data tables
 
@@ -248,9 +248,9 @@ Use these before creating a new one-off component. Page files should compose com
 ## 12. Implementation notes
 
 - Tokens and new primitives: `src/design-system.css`.
-- Import order in `src/routes/+layout.svelte`: `app.css` → `portal.css` → `design-system.css`. The design system is intentionally last so semantic tokens and component overrides are authoritative.
+- Import order in `src/routes/+layout.svelte`: `app.css` → `portal.css` → `design-system.css` → `portal-theme.css` → `portal-app.css`. The refreshed theme is intentionally last so tokens and component overrides are authoritative.
 - `portal.css` retains page-specific legacy selectors that the design system has not replaced yet. New work must use design-system tokens/classes; do not copy legacy hard-coded values.
-- Login uses `src/lib/login.css` and the same token aliases; it is a deliberate dark brand surface.
+- Login uses `src/lib/login.css`; the shared `portal-theme.css` and `portal-app.css` supply its tokens and global base. Home and signed-in pages are light, utility-first surfaces and no longer use the dark brand treatment.
 - Keep `/ui/ticket` untouched. It has its own public visual language and routing.
 - Do not change API contracts, Odoo ACLs, document states, signatures, PDF/Excel generation, or stock behaviour while editing presentation.
 
@@ -272,3 +272,16 @@ Use these before creating a new one-off component. Page files should compose com
 - Turn every metric into a dashboard tile.
 - Introduce a second accent colour for decoration.
 - Change backend behaviour to make a visual idea work.
+
+## 14. Portal refresh
+
+Scope: all `/ui/home` routes (`home`, `login`, forms, requests, detail) and the public `/ui/ticket` app. The refreshed language now replaces the v1 look across these surfaces.
+
+- **Type:** Inter 400–700, self-hosted (`src/lib/fonts/inter-latin-var.woff2`). Fallback `Segoe UI, system-ui`.
+- **Palette:** canvas `#f7f9fc`, surface `#ffffff`, surface muted `#f1f5f9`, ink `#111827`, secondary `#475569`, muted `#64748b`, border `#e2e8f0`, primary `#3f7a1c`, primary soft `#eef7e6`.
+- **Shape:** 10px cards, 8px controls, 1px borders. No gradients, no decorative shadows, no stacked cards.
+- **Home structure:** one short intro with two actions, four service cards, activity list for signed-in users, and officer menu only for IT officers. No marketing hero, quick-action duplicate, or long explanatory paragraphs.
+- **Login structure:** one centered card on the light canvas, short labels, password visibility toggle, and a single return link.
+- **Forms, requests, detail:** existing markup is retained and re-skinned through shared tokens and `src/lib/portal-app.css`. Page headers are light, form sheets and detail cards are white bordered surfaces, and mobile tabs wrap instead of hiding content.
+- **Ticket app:** `frontend/helpdesk/src/app-theme.css` applies the same tokens, header, cards, statuses, and ticket timeline. The public home is a short intro plus a lookup card and three steps.
+- **Files:** `src/lib/portal-theme.css` (tokens, font), `src/lib/portal-app.css` (shared signed-in shell), `src/lib/home.css` (home page), `src/lib/login.css` (login), and `frontend/helpdesk/src/app-theme.css` (ticket app).

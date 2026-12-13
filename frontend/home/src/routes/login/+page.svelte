@@ -4,16 +4,19 @@
     import { base } from '$app/paths';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
+    import Icon from '$lib/components/Icon.svelte';
     import Spinner from '$lib/components/Spinner.svelte';
     import { loadSession } from '$lib/session';
 
     const errorMessages: Record<string, string> = {
-        invalid: 'Email/username atau password salah. Silakan coba lagi.',
-        db: 'Database Odoo tidak ditemukan. Hubungi administrator.',
-        error: 'Login gagal diproses. Silakan coba lagi.',
+        invalid: 'Email atau password salah.',
+        db: 'Database tidak ditemukan.',
+        error: 'Login gagal. Coba lagi.',
     };
 
     let loading = true;
+    let submitting = false;
+    let showPassword = false;
     let error = '';
     let csrfToken = '';
     let db = '';
@@ -36,7 +39,7 @@
 
         const queryError = $page.url.searchParams.get('error');
         if (queryError) {
-            error = errorMessages[queryError] || 'Login gagal. Silakan coba lagi.';
+            error = errorMessages[queryError] || 'Login gagal. Coba lagi.';
         }
         if (state.error && !error) {
             error = state.error;
@@ -45,7 +48,7 @@
         csrfToken = state.csrf_token || '';
         db = state.db || '';
         if (!csrfToken && !error) {
-            error = 'Sesi login tidak dapat dimulai. Muat ulang halaman lalu coba lagi.';
+            error = 'Sesi login gagal dimuat. Muat ulang halaman.';
         }
         loading = false;
     });
@@ -56,44 +59,26 @@
 </svelte:head>
 
 <div class="login-page">
-    <section class="login-brand" aria-label="Tentang portal">
-        <a class="login-logo" href="{base}/" aria-label="Kembali ke IT Self Service">
-            <span class="login-logo-mark" aria-hidden="true">IT</span>
-            <span class="login-logo-word">Self Service</span>
+    <div class="login-shell">
+        <a class="login-brand" href="{base}/" aria-label="Kembali ke portal">
+            <span class="login-brand-mark" aria-hidden="true">IT</span>
+            <span class="login-brand-name">IT Self Service</span>
         </a>
 
-        <div class="login-brand-copy">
-            <p class="login-kicker">Portal layanan IT • PT GSI</p>
-            <h1>Satu pintu untuk <span>kebutuhan IT Anda.</span></h1>
-            <p class="login-brand-lede">
-                Masuk dengan akun Odoo untuk membuka formulir internal,
-                memantau status, dan mengelola dokumen IT.
-            </p>
-            <ul class="login-points">
-                <li>Formulir aset, akun, material, dan laporan kerusakan</li>
-                <li>Riwayat dokumen dan unduhan PDF/Excel</li>
-                <li>Workflow serah terima dan pengembalian aset</li>
-            </ul>
-        </div>
-
-        <p class="login-brand-foot">Layanan IT • PT GSI Site Wolo</p>
-    </section>
-
-    <section class="login-panel">
         <div class="login-card">
             <div class="login-card-head">
-                <span class="login-card-mark" aria-hidden="true">IT</span>
-                <div>
-                    <p class="login-eyebrow">Portal internal</p>
-                    <h2>Masuk ke IT Self Service</h2>
-                </div>
+                <h1>Masuk</h1>
+                <p>Gunakan akun Odoo.</p>
             </div>
 
             {#if loading}
-                <div class="login-loading"><Spinner label="Menyiapkan sesi login…" /></div>
+                <div class="login-loading"><Spinner label="Memuat…" /></div>
             {:else}
                 {#if error}
-                    <div class="alert alert-error login-error" role="alert">{error}</div>
+                    <div class="login-alert" id="login-error" role="alert">
+                        <Icon name="alert" size={17} />
+                        <span>{error}</span>
+                    </div>
                 {/if}
 
                 <form
@@ -101,6 +86,8 @@
                     method="post"
                     action="/ui/api/home/login"
                     autocomplete="on"
+                    aria-describedby={error ? 'login-error' : undefined}
+                    on:submit={() => (submitting = true)}
                 >
                     <input type="hidden" name="csrf_token" value={csrfToken} />
                     <input type="hidden" name="db" value={db} />
@@ -111,7 +98,7 @@
                         <label for="login">Email / Username</label>
                         <input
                             id="login"
-                            class="input"
+                            class="login-input"
                             type="text"
                             name="login"
                             placeholder="Email atau username"
@@ -123,31 +110,52 @@
 
                     <div class="login-field">
                         <label for="password">Password</label>
-                        <input
-                            id="password"
-                            class="input"
-                            type="password"
-                            name="password"
-                            placeholder="Masukkan password"
-                            autocomplete="current-password"
-                            required
-                            maxlength="4096"
-                        />
+                        <div class="login-input-wrap">
+                            <input
+                                id="password"
+                                class="login-input"
+                                type={showPassword ? 'text' : 'password'}
+                                name="password"
+                                placeholder="Masukkan password"
+                                autocomplete="current-password"
+                                required
+                                maxlength="4096"
+                            />
+                            <button
+                                type="button"
+                                class="login-toggle"
+                                aria-label={showPassword
+                                    ? 'Sembunyikan password'
+                                    : 'Tampilkan password'}
+                                aria-pressed={showPassword}
+                                aria-controls="password"
+                                title={showPassword
+                                    ? 'Sembunyikan password'
+                                    : 'Tampilkan password'}
+                                on:click={() => (showPassword = !showPassword)}
+                            >
+                                <Icon name={showPassword ? 'eye-off' : 'eye'} size={18} />
+                            </button>
+                        </div>
                     </div>
 
                     <button
                         type="submit"
-                        class="btn btn-primary login-submit"
-                        disabled={loading || !csrfToken}
+                        class="login-submit"
+                        disabled={loading || !csrfToken || submitting}
                     >
-                        Masuk ke portal
+                        {submitting ? 'Memproses…' : 'Masuk'}
                     </button>
                 </form>
 
-                <div class="login-back">
-                    <a href="{base}/">← Kembali ke portal</a>
+                <div class="login-links">
+                    <a href="{base}/">Kembali ke portal</a>
                 </div>
             {/if}
         </div>
-    </section>
+
+        <p class="login-help">
+            Butuh bantuan? <a href="/ui/ticket/new">Buat tiket</a>
+        </p>
+    </div>
 </div>

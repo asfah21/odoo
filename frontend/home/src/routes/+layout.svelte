@@ -2,6 +2,8 @@
     import '../app.css';
     import '../portal.css';
     import '../design-system.css';
+    import '../lib/portal-theme.css';
+    import '../lib/portal-app.css';
     import { onMount } from 'svelte';
     import { base } from '$app/paths';
     import { page } from '$app/stores';

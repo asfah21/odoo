@@ -27,7 +27,8 @@ export function todayIso(): string {
 export function stateTone(state: string): string {
     if (state === 'draft') return 'pending';
     if (state === 'submitted') return 'assigned';
-    if (state === 'approved' || state === 'partially_fulfilled') return 'in_progress';
+    if (state === 'approved') return 'resolved';
+    if (state === 'partially_fulfilled') return 'in_progress';
     if (
         state === 'fulfilled' ||
         state === 'signed' ||
