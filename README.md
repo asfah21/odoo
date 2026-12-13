@@ -54,6 +54,50 @@ This project follows the Odoo Best Practices for modular development:
 
 ---
 
+## 🚀 Frontend auto-deploy (VPS + Docker)
+
+The public portals live in `frontend/home` (`/ui/home`) and `frontend/helpdesk` (`/ui/ticket`). Their production builds are served by Odoo from:
+
+- `addons/it_asset_home_portal/static/home`
+- `addons/it_asset_ticketing_portal/static/helpdesk`
+
+Install the Git hook once on the VPS:
+
+```bash
+chmod +x scripts/deploy-frontend.sh scripts/install-git-hooks.sh
+./scripts/install-git-hooks.sh
+```
+
+After that, `git pull origin main` automatically:
+
+1. Detects whether `frontend/home` or `frontend/helpdesk` changed.
+2. Builds the changed app with the `node:22-alpine` Docker image.
+3. Syncs the build into the matching addon `static` directory.
+4. Leaves old hashed assets in place to avoid 404s during deployment.
+
+Deployment log: `logs/frontend-deploy.log`.
+
+Manual deploy (builds both apps):
+
+```bash
+./scripts/deploy-frontend.sh
+```
+
+Useful options:
+
+```bash
+FORCE=1 ./scripts/deploy-frontend.sh          # build both even without changes
+RESTART_ODOO=1 ./scripts/deploy-frontend.sh   # restart docker compose odoo after copy
+```
+
+Requirements:
+
+- The `odoo` compose service must mount `./addons:/mnt/extra-addons`.
+- The deploy user must be able to run Docker and write to the addon `static` directories. Otherwise the script uses passwordless `sudo -n`.
+- Use merge-style pulls (`git config pull.rebase false`) so the `post-merge` hook runs.
+
+---
+
 ## 📋 Roadmap & Migration
 This project is currently in the process of migrating logic from `it_asset` to the new `it_department` ecosystem.
 - [x] Create IT Department Core.
