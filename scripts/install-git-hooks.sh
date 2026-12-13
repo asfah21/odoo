@@ -26,7 +26,7 @@ cat >"$HOOK" <<'EOF'
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 export FRONTEND_DEPLOY_FROM_HOOK=1
-exec "$ROOT/scripts/deploy-frontend.sh"
+exec bash "$ROOT/scripts/deploy-frontend.sh"
 EOF
 
 chmod +x "$HOOK"
