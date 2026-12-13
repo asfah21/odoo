@@ -722,7 +722,7 @@
             <div class="aside-card aside-card-soft">
                 <p class="eyebrow">Bantuan</p>
                 <p class="aside-hint">Perlu perubahan setelah dokumen dikirim? Hubungi tim IT.</p>
-                <a class="text-link" href="/ui/ticket/new">
+                <a class="text-link" href="{base}/ticket/new">
                     Buat tiket IT
                     <Icon name="arrow-up-right" size={14} />
                 </a>

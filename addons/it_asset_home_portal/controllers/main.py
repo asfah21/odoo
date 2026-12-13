@@ -1002,7 +1002,7 @@ class ITAssetHomePortalController(http.Controller):
             'app_name': 'IT Self Service',
             'company': request.env.company.name or 'IT Support',
             'api_base': '/ui/api/home',
-            'ticket_base': '/ui/ticket',
+            'ticket_base': '/ui/home/ticket',
             'limits': {
                 'reason_max': 5000,
                 'notes_max': 5000,

@@ -123,11 +123,6 @@
         goto(`${base}/requests/${item.type}/${item.id}`);
     }
 
-    function openOfficerForm(type: string) {
-        if (!$session.is_officer) return;
-        goto(`${base}/forms/${type}`);
-    }
-
     function rowTone(item: RequestListItem) {
         return tone(item.state);
     }
@@ -150,11 +145,11 @@
         lede="Ajukan aset, akun, material, atau laporkan kerusakan. Semua permintaan dan statusnya ada di sini."
     >
         <svelte:fragment slot="actions">
-            <a class="btn btn-secondary" href="/ui/ticket/track">
+            <a class="btn btn-secondary" href="{base}/ticket/track">
                 <Icon name="search" size={16} />
                 Lacak tiket
             </a>
-            <a class="btn btn-primary" href="/ui/ticket/new">
+            <a class="btn btn-primary" href="{base}/ticket/new">
                 <Icon name="plus" size={16} />
                 Buat tiket IT
             </a>
@@ -167,7 +162,12 @@
                 <h2 id="layanan-title">Formulir layanan</h2>
                 <p>Pilih jenis permintaan untuk memulai.</p>
             </div>
-            {#if !$session.loading && !$session.authenticated}
+            {#if $session.is_officer}
+                <a class="text-link" href="{base}/requests?scope=all">
+                    Buka antrean
+                    <Icon name="arrow-right" size={14} />
+                </a>
+            {:else if !$session.loading && !$session.authenticated}
                 <a class="text-link" href={loginHref}>
                     Masuk untuk mengakses
                     <Icon name="arrow-right" size={14} />
@@ -191,6 +191,17 @@
                     onOpen={() => openForm(form.type)}
                 />
             {/each}
+
+            {#if $session.is_officer}
+                {#each officerForms as form}
+                    <ServiceCard
+                        title={form.title}
+                        description={form.description}
+                        icon={form.icon}
+                        onOpen={() => openForm(form.type)}
+                    />
+                {/each}
+            {/if}
         </div>
     </section>
 
@@ -255,42 +266,6 @@
                     {/each}
                 </div>
             {/if}
-        </section>
-    {/if}
-
-    {#if $session.is_officer}
-        <section class="frame home-section" aria-labelledby="officer-title">
-            <div class="section-head">
-                <div>
-                    <h2 id="officer-title">Alat IT</h2>
-                    <p>Buat dokumen serah terima dan pengembalian aset.</p>
-                </div>
-                <a class="text-link" href="{base}/requests?scope=all">
-                    Buka antrean
-                    <Icon name="arrow-right" size={14} />
-                </a>
-            </div>
-
-            <div class="home-officer">
-                {#each officerForms as form}
-                    <button
-                        type="button"
-                        class="hm-officer-item"
-                        on:click={() => openOfficerForm(form.type)}
-                    >
-                        <span class="hm-officer-icon" aria-hidden="true">
-                            <Icon name={form.icon} size={16} />
-                        </span>
-                        <span class="hm-officer-text">
-                            <strong>{form.title}</strong>
-                            <small>{form.description}</small>
-                        </span>
-                        <span class="hm-officer-arrow" aria-hidden="true">
-                            <Icon name="arrow-up-right" size={15} />
-                        </span>
-                    </button>
-                {/each}
-            </div>
         </section>
     {/if}
 </div>

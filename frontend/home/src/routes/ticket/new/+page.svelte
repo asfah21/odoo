@@ -11,7 +11,7 @@
         isPhone,
         type Category,
         type ContactType,
-    } from '$lib/api';
+    } from '$lib/ticket-api';
 
     let name = '';
     let contactType: ContactType = 'email';
@@ -95,7 +95,7 @@
                 form_started_at: startedAt || Date.now(),
             });
             sessionStorage.setItem('helpdesk:last-ticket', JSON.stringify(result));
-            await goto(`${base}/success`);
+            await goto(`${base}/ticket/success`);
         } catch (err) {
             formError =
                 err instanceof ApiError
@@ -110,7 +110,7 @@
 </script>
 
 <svelte:head>
-    <title>Buat tiket · IT Helpdesk</title>
+    <title>Buat tiket · IT Self Service</title>
 </svelte:head>
 
 <PageHeader
@@ -118,11 +118,12 @@
     lede="Isi form singkat. Kami hubungi Anda lewat email atau WhatsApp."
     crumbs={[
         { label: 'Beranda', href: `${base}/` },
+        { label: 'Tiket IT', href: `${base}/ticket` },
         { label: 'Buat tiket' },
     ]}
 />
 
-<section class="form-page">
+<section class="form-page ticket-form-page">
     <div class="frame form-layout">
         <form class="form-sheet" onsubmit={submit} novalidate>
             <div class="form-sheet-head">
@@ -352,7 +353,7 @@
                 </div>
 
                 {#if formError}
-                    <div id="form-error" class="alert-error" role="alert" tabindex="-1">
+                    <div id="form-error" class="alert alert-error" role="alert" tabindex="-1">
                         {formError}
                     </div>
                 {/if}

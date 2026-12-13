@@ -1,6 +1,6 @@
 <script lang="ts">
     import { base } from '$app/paths';
-    import LookupForm from '$lib/components/LookupForm.svelte';
+    import LookupForm from '$lib/components/ticket/LookupForm.svelte';
 
     const steps = [
         { title: 'Kirim tiket', text: 'Isi nama, kontak, dan cerita singkat.' },
@@ -10,7 +10,7 @@
 </script>
 
 <svelte:head>
-    <title>Bantuan IT · IT Helpdesk</title>
+    <title>Tiket IT · IT Self Service</title>
 </svelte:head>
 
 <div class="hd-hero">
@@ -21,8 +21,8 @@
                 Buat tiket tanpa akun. Tim IT akan menindaklanjuti lewat email atau WhatsApp.
             </p>
             <div class="hd-actions">
-                <a href="{base}/new" class="btn btn-primary">Buat tiket</a>
-                <a href="{base}/track" class="btn btn-secondary">Lacak tiket</a>
+                <a href="{base}/ticket/new" class="btn btn-primary">Buat tiket</a>
+                <a href="{base}/ticket/track" class="btn btn-secondary">Lacak tiket</a>
             </div>
         </div>
 

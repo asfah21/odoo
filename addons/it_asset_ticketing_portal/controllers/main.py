@@ -1,9 +1,8 @@
 import logging
-import mimetypes
 import re
 import time
 from datetime import timedelta
-from pathlib import Path
+from urllib.parse import quote
 
 from markupsafe import Markup, escape
 
@@ -123,32 +122,6 @@ class ITAssetTicketingPortalController(http.Controller):
             ], order='sequence, id', limit=1)
         return category
 
-    def _frontend_root(self):
-        return (
-            Path(__file__).resolve().parent.parent / 'static' / 'helpdesk'
-        ).resolve()
-
-    def _serve_frontend(self, path):
-        try:
-            data = path.read_bytes()
-        except OSError:
-            return request.not_found()
-        content_type = mimetypes.guess_type(path.name)[0] or (
-            'application/octet-stream'
-        )
-        is_index = path.name == 'index.html'
-        headers = [
-            ('Content-Type', content_type),
-            (
-                'Cache-Control',
-                'no-cache' if is_index
-                else 'public, max-age=31536000, immutable',
-            ),
-            ('X-Content-Type-Options', 'nosniff'),
-            ('Referrer-Policy', 'strict-origin-when-cross-origin'),
-        ]
-        return request.make_response(data, headers=headers)
-
     def _public_response(self, ticket):
         return {
             'ticket_code': ticket.name,
@@ -197,7 +170,7 @@ class ITAssetTicketingPortalController(http.Controller):
         })
 
     # ------------------------------------------------------------------
-    # SvelteKit static frontend (served by Odoo, no separate Nginx)
+    # Legacy public ticket frontend
     # ------------------------------------------------------------------
     @http.route([
         '/ui/ticket',
@@ -206,32 +179,13 @@ class ITAssetTicketingPortalController(http.Controller):
     ], type='http', auth='public', methods=['GET'], csrf=False,
         save_session=False)
     def ticket_frontend(self, path=None, **kwargs):
-        root = self._frontend_root()
-        if not root.is_dir():
-            return request.not_found()
-
-        if not path:
-            return self._serve_frontend(root / 'index.html')
-
-        relative = Path(path)
-        if relative.is_absolute() or '..' in relative.parts:
-            return request.not_found()
-
-        candidate = (root / relative).resolve()
-        try:
-            candidate.relative_to(root)
-        except ValueError:
-            return request.not_found()
-
-        if candidate.is_file():
-            return self._serve_frontend(candidate)
-
-        # Do not turn missing hashed assets into the SPA shell.
-        if relative.suffix:
-            return request.not_found()
-
-        # SPA fallback for /ui/ticket/new, /track, /t/<token>, etc.
-        return self._serve_frontend(root / 'index.html')
+        """Keep old tracking links working after the merge into /ui/home."""
+        suffix = f'/{quote(path, safe="/")}' if path else ''
+        target = f'/ui/home/ticket{suffix}'
+        query = request.httprequest.query_string.decode()
+        if query:
+            target = f'{target}?{query}'
+        return request.redirect(target, 301)
 
     # ------------------------------------------------------------------
     # Create a public ticket

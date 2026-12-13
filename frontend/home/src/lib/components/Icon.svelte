@@ -48,6 +48,8 @@
         <path d="M7 17 17 7M9 7h8v8" />
     {:else if name === 'arrow-right'}
         <path d="M4 12h16M14 6l6 6-6 6" />
+    {:else if name === 'arrow-left'}
+        <path d="M20 12H4M10 6l-6 6 6 6" />
     {:else if name === 'lock'}
         <rect x="5" y="10" width="14" height="10" rx="2" />
         <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2" />

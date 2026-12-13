@@ -150,7 +150,7 @@
         </div>
 
         <p class="login-help">
-            Butuh bantuan? <a href="/ui/ticket/new">Buat tiket IT</a>
+            Butuh bantuan? <a href="{base}/ticket/new">Buat tiket IT</a>
         </p>
     </div>
 </div>

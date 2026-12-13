@@ -17,10 +17,6 @@ export default defineConfig(({ mode }) => {
                     target: odooUrl,
                     changeOrigin: true,
                 },
-                '/ui/ticket': {
-                    target: odooUrl,
-                    changeOrigin: true,
-                },
             },
         },
     };

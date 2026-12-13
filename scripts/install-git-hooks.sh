@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install a Git post-merge hook so `git pull origin main` automatically deploys
-# the frontend builds when frontend/home or frontend/helpdesk changed.
+# the frontend build when frontend/home changed.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

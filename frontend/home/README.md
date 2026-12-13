@@ -11,6 +11,8 @@ lapisan tanpa override:
 - `src/app.css` — Tailwind, font Inter, token, reset, dan frame.
 - `src/lib/styles/components.css` — komponen bersama.
 - `src/lib/styles/pages.css` — komposisi halaman dan responsive.
+- `src/lib/styles/ticket.css` — komponen khusus halaman tiket, dimuat oleh
+  layout `/ticket`.
 
 Komponen reusable berada di `src/lib/components/`.
 
@@ -28,7 +30,6 @@ Vite mem-proxy:
 
 - `/ui/api` → Odoo (`ODOO_URL`, default `http://localhost:8069`)
 - `/web` → Odoo, agar login/logout Odoo bekerja saat development
-- `/ui/ticket` → Odoo, agar tombol tiket menuju aplikasi helpdesk publik
 
 Formulir internal mengarahkan ke halaman login Svelte `/ui/home/login`.
 Halaman itu mengirim kredensial ke endpoint Odoo `/ui/api/home/login`; Odoo
@@ -51,9 +52,9 @@ Lalu buka:
 http://IP-SERVER:5173/ui/home
 ```
 
-Vite mem-proxy `/ui/api`, `/web`, dan `/ui/ticket` ke Odoo, jadi login,
-sesi, dan API tetap berjalan. Setiap perubahan di `src/**` langsung
-hot-reload tanpa restart Odoo dan tanpa menyalin ke `static/home`.
+Vite mem-proxy `/ui/api` dan `/web` ke Odoo, jadi login, sesi, dan API tetap
+berjalan. Setiap perubahan di `src/**` langsung hot-reload tanpa restart Odoo
+dan tanpa menyalin ke `static/home`.
 
 Jika port 5173 tidak boleh terbuka ke jaringan, gunakan SSH tunnel dari
 komputer lokal:
@@ -126,13 +127,21 @@ dan fallback route SvelteKit untuk halaman dalam.
 - `/ui/home/forms/asset-return` — officer
 - `/ui/home/requests`
 - `/ui/home/requests/[type]/[id]`
+- `/ui/home/ticket` — halaman bantuan publik
+- `/ui/home/ticket/new`
+- `/ui/home/ticket/track`
+- `/ui/home/ticket/success`
+- `/ui/home/ticket/t/[token]`
 
 Draft dapat dibuka kembali dari halaman detail dengan `?id=<record id>` pada
 form yang sesuai.
 
 ## Catatan
 
-- Ticket publik di `/ui/ticket` memakai sistem visual yang sama, tetapi tetap aplikasi terpisah tanpa login.
+- Halaman tiket publik di `/ui/home/ticket` memakai shell, token, dan komponen
+  yang sama tanpa login. URL lama `/ui/ticket` dialihkan oleh Odoo.
+- Daftar aktivitas memakai pagination 20 dokumen per halaman, dengan filter
+  jenis dan scope yang tetap diterapkan di server.
 - Formulir officer aktif untuk user dengan grup `it_asset.group_it_asset_officer`.
 - Detail dokumen officer menyediakan signature pad, load item pengembalian,
   approval, dan modal fulfillment material.

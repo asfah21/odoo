@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /ui/ticket/
-Disallow: /ui/ticket/t/
-Disallow: /ui/ticket/success

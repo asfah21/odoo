@@ -313,10 +313,6 @@
         grid-template-columns: 1fr;
     }
 
-    .home-officer {
-        grid-template-columns: 1fr;
-    }
-
     .home-section {
         padding-top: 26px;
     }
@@ -345,17 +341,31 @@
     .activity-toolbar {
         align-items: stretch;
         flex-direction: column;
-        gap: 8px;
+        gap: 10px;
     }
 
-    .tab-list {
+    .filter-field {
         width: 100%;
-        padding-bottom: 0;
+    }
+
+    .filter-select {
+        min-width: 0;
+        flex: 1;
     }
 
     .toolbar-right {
         justify-content: space-between;
-        padding-bottom: 0;
+    }
+
+    .pagination {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .pagination-controls {
+        width: 100%;
+        justify-content: flex-start;
     }
 
     .activity-table {

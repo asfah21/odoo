@@ -2,7 +2,7 @@
     import { tick } from 'svelte';
     import { goto } from '$app/navigation';
     import { base } from '$app/paths';
-    import { ApiError, lookupTicket } from '$lib/api';
+    import { ApiError, lookupTicket } from '$lib/ticket-api';
 
     export let wide = false;
 
@@ -26,7 +26,7 @@
         submitting = true;
         try {
             const result = await lookupTicket(ticketCode.trim(), contact.trim());
-            await goto(`${base}/t/${encodeURIComponent(result.tracking_token)}`);
+            await goto(`${base}/ticket/t/${encodeURIComponent(result.tracking_token)}`);
         } catch (err) {
             error =
                 err instanceof ApiError
@@ -81,7 +81,7 @@
     </div>
 
     {#if error}
-        <div id="lookup-error" class="alert-error" role="alert" tabindex="-1">
+        <div id="lookup-error" class="alert alert-error" role="alert" tabindex="-1">
             {error}
         </div>
     {/if}

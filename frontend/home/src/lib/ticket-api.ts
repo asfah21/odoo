@@ -136,13 +136,3 @@ export function isEmail(value: string): boolean {
 export function isPhone(value: string): boolean {
     return /^\+?[0-9][0-9\s().-]{7,19}$/.test(value.trim());
 }
-
-export function formatDate(value: string | false | undefined): string {
-    if (!value) return '-';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return '-';
-    return new Intl.DateTimeFormat('id-ID', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    }).format(date);
-}

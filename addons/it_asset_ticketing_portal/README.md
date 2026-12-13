@@ -2,9 +2,10 @@
 
 Public JSON API for the IT helpdesk ticket form.
 
-The frontend lives in `frontend/helpdesk` and is intentionally not rendered
-through Odoo Website templates. Odoo serves the prebuilt SvelteKit files from
-`static/helpdesk` at `/ui/ticket`; a separate Nginx is optional.
+The public frontend lives in `frontend/home` and is served at `/ui/home/ticket`
+by `it_asset_home_portal`. The former `/ui/ticket` app has been retired;
+Odoo redirects `/ui/ticket/*` to the new route so old tracking links keep
+working. This module now only exposes the API and the legacy redirect.
 
 ## Install
 
@@ -14,7 +15,8 @@ Restart Odoo after deploying Python files, then run:
 odoo-bin -d <db> -u it_asset -i it_asset_ticketing_portal --stop-after-init
 ```
 
-If the module is already installed:
+If the module is already installed, upgrade it so the tracking URL migration
+runs:
 
 ```bash
 odoo-bin -d <db> -u it_asset,it_asset_ticketing_portal --stop-after-init
@@ -25,7 +27,7 @@ odoo-bin -d <db> -u it_asset,it_asset_ticketing_portal --stop-after-init
 System Parameters:
 
 - `it_asset_ticketing_portal.frontend_url`
-  Example: `https://odoo.db-ku.com/ui/ticket`
+  Example: `https://odoo.db-ku.com/ui/home/ticket`
   Used to build tracking links in emails and API responses.
 - `it_asset_ticketing_portal.notify_email`
   Optional comma-separated internal notification recipients.
@@ -33,7 +35,15 @@ System Parameters:
 - `it_asset_ticketing_portal.ip_limit_per_hour` (default `20`)
 
 If `frontend_url` is empty, the API falls back to
-`web.base.url + /ui/ticket`.
+`web.base.url + /ui/home/ticket`. A stored value ending in `/ui/ticket` is
+normalized to `/ui/home/ticket`.
+
+## Deploying the merged frontend
+
+Build and publish the frontend with `it_asset_home_portal` (see
+`frontend/home/README.md`). Do not deploy a separate helpdesk build. If an
+existing Nginx location or reverse proxy still serves `/ui/ticket` from
+`static/helpdesk`, remove it so Odoo can perform the redirect.
 
 ## Public categories
 

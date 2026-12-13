@@ -57,5 +57,16 @@ class TestPublicTicketPortal(TransactionCase):
             f'https://support.example.com/t/{self.ticket.public_token}',
         )
 
+    def test_public_tracking_url_moves_legacy_frontend_to_home(self):
+        self.env['ir.config_parameter'].sudo().set_param(
+            'it_asset_ticketing_portal.frontend_url',
+            'https://support.example.com/ui/ticket/',
+        )
+        self.ticket._compute_public_tracking_url()
+        self.assertEqual(
+            self.ticket.public_tracking_url,
+            f'https://support.example.com/ui/home/ticket/t/{self.ticket.public_token}',
+        )
+
     def test_public_category_visibility(self):
         self.assertTrue(self.category.public_visible)

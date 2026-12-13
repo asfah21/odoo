@@ -20,6 +20,7 @@
     $: path = $page.url.pathname.replace(/\/+$/, '') || '/';
     $: onHome = path === base;
     $: onRequests = path.startsWith(`${base}/requests`);
+    $: onTicket = path.startsWith(`${base}/ticket`);
     $: isLogin = path === `${base}/login`;
     $: loginHref = `${base}/login?redirect=${encodeURIComponent(
         safeRedirectPath(`${$page.url.pathname}${$page.url.search}`),
@@ -55,7 +56,13 @@
                     >
                         Aktivitas
                     </a>
-                    <a href="/ui/ticket" class="nav-link nav-link-ticket">Tiket IT</a>
+                    <a
+                        href="{base}/ticket"
+                        class="nav-link nav-link-ticket"
+                        aria-current={onTicket ? 'page' : undefined}
+                    >
+                        Tiket IT
+                    </a>
                 </nav>
 
                 <div class="portal-account">
@@ -110,7 +117,7 @@
                 <nav class="foot-links" aria-label="Tautan footer">
                     <a href="{base}/">Beranda</a>
                     <a href="{base}/requests">Aktivitas</a>
-                    <a href="/ui/ticket">Tiket IT</a>
+                    <a href="{base}/ticket">Tiket IT</a>
                 </nav>
 
                 <p class="foot-note">Layanan IT · PT GSI Site Wolo</p>

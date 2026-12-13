@@ -5,6 +5,7 @@ Portal mandiri IT untuk karyawan, disajikan di `/ui/home`.
 Modul ini bergantung pada `it_asset` dan menyediakan:
 
 - halaman publik `/ui/home`
+- halaman tiket publik `/ui/home/ticket` (buat, lacak, dan status tiket)
 - sesi Odoo dan CSRF untuk formulir internal
 - API JSON `/ui/api/home/*`
 - empat formulir karyawan: permintaan aset, permintaan akun, permintaan
@@ -14,8 +15,9 @@ Modul ini bergantung pada `it_asset` dan menyediakan:
   PDF, dan Excel
 - login Svelte khusus portal di `/ui/home/login`
 
-Ticket publik tetap berada di aplikasi `it_asset_ticketing_portal` dan tidak
-diubah oleh modul ini.
+Halaman tiket publik kini menjadi bagian dari portal ini di
+`/ui/home/ticket`; API tiket tetap disediakan oleh `it_asset_ticketing_portal`.
+URL lama `/ui/ticket` dialihkan ke lokasi baru.
 
 ## Login page
 
@@ -90,15 +92,15 @@ npm run dev:host
 # buka http://IP-SERVER:5173/ui/home
 ```
 
-Vite mem-proxy `/ui/api`, `/web`, dan `/ui/ticket` ke Odoo (`ODOO_URL`,
-default `http://localhost:8069`). Login portal memakai `/ui/home/login`
-(Svelte) yang memanggil endpoint autentikasi Odoo. Perubahan UI langsung
-hot-reload tanpa build/copy ke `static/home`; build hanya diperlukan saat
-release production.
+Vite mem-proxy `/ui/api` dan `/web` ke Odoo (`ODOO_URL`, default
+`http://localhost:8069`). Login portal memakai `/ui/home/login` (Svelte) yang
+memanggil endpoint autentikasi Odoo. Perubahan UI langsung hot-reload tanpa
+build/copy ke `static/home`; build hanya diperlukan saat release production.
 
 ## Access model
 
-- `/ui/home` dan `/ui/ticket` publik.
+- `/ui/home` dan `/ui/home/ticket` publik; `/ui/ticket` dialihkan ke
+  `/ui/home/ticket`.
 - Formulir internal memerlukan sesi Odoo.
 - Redirect login: `/ui/home/login?redirect=/ui/home/forms/<form>`.
 - Login default Odoo tetap di `/web/login`.

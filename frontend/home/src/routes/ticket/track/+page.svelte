@@ -1,11 +1,11 @@
 <script lang="ts">
     import { base } from '$app/paths';
-    import LookupForm from '$lib/components/LookupForm.svelte';
+    import LookupForm from '$lib/components/ticket/LookupForm.svelte';
     import PageHeader from '$lib/components/PageHeader.svelte';
 </script>
 
 <svelte:head>
-    <title>Lacak tiket · IT Helpdesk</title>
+    <title>Lacak tiket · IT Self Service</title>
 </svelte:head>
 
 <PageHeader
@@ -13,11 +13,12 @@
     lede="Masukkan nomor tiket dan kontak yang dipakai saat melapor."
     crumbs={[
         { label: 'Beranda', href: `${base}/` },
+        { label: 'Tiket IT', href: `${base}/ticket` },
         { label: 'Lacak tiket' },
     ]}
 />
 
-<section class="form-page">
+<section class="form-page ticket-form-page">
     <div class="frame form-layout">
         <div class="form-sheet">
             <section class="form-section" aria-labelledby="lookup-heading">
@@ -43,7 +44,7 @@
             <div class="aside-card">
                 <h2 class="aside-title">Belum pernah lapor?</h2>
                 <p>Buat tiket baru. Tim IT akan menindaklanjuti.</p>
-                <a class="text-link" href="{base}/new">Buat tiket</a>
+                <a class="text-link" href="{base}/ticket/new">Buat tiket</a>
             </div>
         </aside>
     </div>

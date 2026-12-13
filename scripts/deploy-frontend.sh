@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the SvelteKit frontends and publish them into the Odoo addon static dirs.
+# Build the SvelteKit frontend and publish it into the Odoo addon static dir.
 # Intended to run from a Git post-merge hook, but safe to run manually.
 set -euo pipefail
 
@@ -26,15 +26,13 @@ fi
 log 'Mulai deploy frontend.'
 
 # The post-merge hook exports FRONTEND_DEPLOY_FROM_HOOK=1 and lets the script
-# build only what changed. A manual run (or FORCE=1) builds both apps.
+# build only when the frontend changed. A manual run (or FORCE=1) always builds.
 HOME_CHANGED=0
-HELPDESK_CHANGED=0
 
 if [ "${FORCE:-0}" = '1' ] || [ -z "${FRONTEND_DEPLOY_FROM_HOOK:-}" ]; then
     HOME_CHANGED=1
-    HELPDESK_CHANGED=1
 else
-    # ORIG_HEAD is the commit before git pull/merge. Without it, build both.
+    # ORIG_HEAD is the commit before git pull/merge. Without it, build anyway.
     BASE=''
     if git rev-parse --verify -q ORIG_HEAD >/dev/null; then
         BASE="$(git rev-parse ORIG_HEAD)"
@@ -51,12 +49,9 @@ else
     if changed 'frontend/home'; then
         HOME_CHANGED=1
     fi
-    if changed 'frontend/helpdesk'; then
-        HELPDESK_CHANGED=1
-    fi
 fi
 
-if [ "$HOME_CHANGED" -eq 0 ] && [ "$HELPDESK_CHANGED" -eq 0 ]; then
+if [ "$HOME_CHANGED" -eq 0 ]; then
     log 'Tidak ada perubahan frontend. Selesai.'
     exit 0
 fi
@@ -117,20 +112,10 @@ if [ "$HOME_CHANGED" -eq 1 ]; then
     build_app 'frontend/home'
 fi
 
-if [ "$HELPDESK_CHANGED" -eq 1 ]; then
-    build_app 'frontend/helpdesk'
-fi
-
 if [ "$HOME_CHANGED" -eq 1 ]; then
     publish_app \
         "$ROOT/frontend/home/build" \
         "$ROOT/addons/it_asset_home_portal/static/home"
-fi
-
-if [ "$HELPDESK_CHANGED" -eq 1 ]; then
-    publish_app \
-        "$ROOT/frontend/helpdesk/build" \
-        "$ROOT/addons/it_asset_ticketing_portal/static/helpdesk"
 fi
 
 # Odoo reads these files from disk on each request, so a restart is optional.

@@ -4,7 +4,7 @@
     import PageHeader from '$lib/components/PageHeader.svelte';
     import StatusBadge from '$lib/components/StatusBadge.svelte';
     import Spinner from '$lib/components/Spinner.svelte';
-    import type { CreateTicketResponse } from '$lib/api';
+    import type { CreateTicketResponse } from '$lib/ticket-api';
 
     let ticket: CreateTicketResponse | null = null;
     let loaded = false;
@@ -24,7 +24,7 @@
     $: trackingUrl =
         ticket?.tracking_url ||
         (ticket && typeof window !== 'undefined'
-            ? `${window.location.origin}${base}/t/${ticket.tracking_token}`
+            ? `${window.location.origin}${base}/ticket/t/${ticket.tracking_token}`
             : '');
 
     async function copyLink() {
@@ -42,7 +42,7 @@
 </script>
 
 <svelte:head>
-    <title>Tiket terkirim · IT Helpdesk</title>
+    <title>Tiket terkirim · IT Self Service</title>
 </svelte:head>
 
 <PageHeader
@@ -50,6 +50,7 @@
     lede="Simpan nomor tiket dan link di bawah. Kami hubungi lewat kontak yang diisi."
     crumbs={[
         { label: 'Beranda', href: `${base}/` },
+        { label: 'Tiket IT', href: `${base}/ticket` },
         { label: 'Tiket terkirim' },
     ]}
 />
@@ -67,8 +68,8 @@
                     Halaman ini menampilkan tiket terakhir yang dikirim dari browser ini.
                 </p>
                 <div class="empty-actions">
-                    <a href="{base}/new" class="btn btn-primary">Buat tiket</a>
-                    <a href="{base}/track" class="btn btn-secondary">Lacak tiket</a>
+                    <a href="{base}/ticket/new" class="btn btn-primary">Buat tiket</a>
+                    <a href="{base}/ticket/track" class="btn btn-secondary">Lacak tiket</a>
                 </div>
             </div>
         {:else}
@@ -145,7 +146,7 @@
                     </ol>
 
                     <div class="next-actions">
-                        <a href="{base}/new" class="btn btn-secondary btn-block">Buat tiket lagi</a>
+                        <a href="{base}/ticket/new" class="btn btn-secondary btn-block">Buat tiket lagi</a>
                     </div>
                 </aside>
             </div>

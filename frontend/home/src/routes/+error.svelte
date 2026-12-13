@@ -19,6 +19,6 @@
     </p>
     <div class="empty-actions">
         <a class="btn btn-primary" href="{base}/">Kembali ke beranda</a>
-        <a class="btn btn-secondary" href="/ui/ticket">Buka tiket IT</a>
+        <a class="btn btn-secondary" href="{base}/ticket">Buka tiket IT</a>
     </div>
 </section>

@@ -56,10 +56,9 @@ This project follows the Odoo Best Practices for modular development:
 
 ## 🚀 Frontend auto-deploy (VPS + Docker)
 
-The public portals live in `frontend/home` (`/ui/home`) and `frontend/helpdesk` (`/ui/ticket`). Their production builds are served by Odoo from:
+The public portal lives in `frontend/home` and covers `/ui/home`, including the public ticket pages at `/ui/home/ticket`. Its production build is served by Odoo from:
 
 - `addons/it_asset_home_portal/static/home`
-- `addons/it_asset_ticketing_portal/static/helpdesk`
 
 Install the Git hook once on the VPS:
 
@@ -70,14 +69,14 @@ chmod +x scripts/deploy-frontend.sh scripts/install-git-hooks.sh
 
 After that, `git pull origin main` automatically:
 
-1. Detects whether `frontend/home` or `frontend/helpdesk` changed.
-2. Builds the changed app with the `node:22-alpine` Docker image.
-3. Syncs the build into the matching addon `static` directory.
+1. Detects whether `frontend/home` changed.
+2. Builds it with the `node:22-alpine` Docker image.
+3. Syncs the build into `addons/it_asset_home_portal/static/home`.
 4. Leaves old hashed assets in place to avoid 404s during deployment.
 
 Deployment log: `logs/frontend-deploy.log`.
 
-Manual deploy (builds both apps):
+Manual deploy:
 
 ```bash
 ./scripts/deploy-frontend.sh
@@ -86,7 +85,7 @@ Manual deploy (builds both apps):
 Useful options:
 
 ```bash
-FORCE=1 ./scripts/deploy-frontend.sh          # build both even without changes
+FORCE=1 ./scripts/deploy-frontend.sh          # build even without changes
 RESTART_ODOO=1 ./scripts/deploy-frontend.sh   # restart docker compose odoo after copy
 ```
 

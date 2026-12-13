@@ -81,8 +81,12 @@ class ITAssetTicket(models.Model):
         base = params.get_param('it_asset_ticketing_portal.frontend_url') or ''
         if not base:
             web_base = (params.get_param('web.base.url') or '').rstrip('/')
-            base = f'{web_base}/ui/ticket'
+            base = f'{web_base}/ui/home/ticket'
         base = base.rstrip('/')
+        # Normalize installs that still point at the retired /ui/ticket app.
+        legacy = '/ui/ticket'
+        if base.endswith(legacy):
+            base = f'{base[:-len(legacy)]}/ui/home/ticket'
         for ticket in self:
             ticket.public_tracking_url = (
                 f'{base}/t/{ticket.public_token}'

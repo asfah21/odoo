@@ -39,11 +39,34 @@
     let totalCount = 0;
     let filter: Tab = 'all';
     let scope: Scope = 'mine';
+    let page = 1;
+    let loadVersion = 0;
+
+    const pageSize = 20;
 
     $: tabs = $session.is_officer
         ? [...employeeTabs, ...officerTabs]
         : employeeTabs;
-    $: filtered = filter === 'all' ? items : items.filter((item) => item.type === filter);
+    $: totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+    $: pageStart = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
+    $: pageEnd = Math.min(page * pageSize, totalCount);
+    $: pageItems = pageWindow(page, totalPages);
+
+    function pageWindow(current: number, total: number): (number | null)[] {
+        if (total <= 7) {
+            return Array.from({ length: total }, (_, index) => index + 1);
+        }
+        const pages: (number | null)[] = [1];
+        const start = Math.max(2, current - 1);
+        const end = Math.min(total - 1, current + 1);
+        if (start > 2) pages.push(null);
+        for (let number = start; number <= end; number += 1) {
+            pages.push(number);
+        }
+        if (end < total - 1) pages.push(null);
+        pages.push(total);
+        return pages;
+    }
 
     onMount(async () => {
         const state = await requireSession(`${base}/requests`);
@@ -53,25 +76,31 @@
     });
 
     async function loadRequests() {
+        const version = ++loadVersion;
         loading = true;
         error = '';
         try {
             const response = await listRequests({
-                type: 'all',
+                type: filter,
                 scope,
-                limit: 50,
+                limit: pageSize,
+                offset: (page - 1) * pageSize,
             });
+            if (version !== loadVersion) return;
             items = response.items;
-            counts = response.counts;
+            if (filter === 'all') {
+                counts = response.counts;
+            }
             totalCount = response.total;
         } catch (err) {
+            if (version !== loadVersion) return;
             if (err instanceof ApiError && err.status === 401) {
                 redirectToLogin(`${base}/requests`);
                 return;
             }
             error = 'Aktivitas tidak dapat dimuat. Coba lagi.';
         } finally {
-            loading = false;
+            if (version === loadVersion) loading = false;
         }
     }
 
@@ -79,7 +108,21 @@
         if (scope === next) return;
         scope = next;
         filter = 'all';
+        page = 1;
         loadRequests();
+    }
+
+    function changeFilter(event: Event) {
+        filter = (event.currentTarget as HTMLSelectElement).value as Tab;
+        page = 1;
+        loadRequests();
+    }
+
+    async function goToPage(next: number) {
+        if (next < 1 || next > totalPages || next === page) return;
+        page = next;
+        await loadRequests();
+        document.querySelector('.activity-table')?.scrollIntoView({ block: 'start' });
     }
 
     function openItem(item: RequestListItem) {
@@ -109,21 +152,20 @@
 
 <section class="frame activity-page">
     <div class="activity-toolbar">
-        <div class="tab-list" role="group" aria-label="Filter jenis dokumen">
-            {#each tabs as tab}
-                <button
-                    type="button"
-                    class="tab"
-                    class:active={filter === tab.value}
-                    aria-pressed={filter === tab.value}
-                    on:click={() => (filter = tab.value)}
-                >
-                    {tab.label}
-                    {#if tab.value !== 'all' && counts[tab.value]}
-                        <span class="tab-count">{counts[tab.value]}</span>
-                    {/if}
-                </button>
-            {/each}
+        <div class="filter-field">
+            <label class="filter-label" for="type-filter">Jenis dokumen</label>
+            <select
+                id="type-filter"
+                class="input select filter-select"
+                value={filter}
+                on:change={changeFilter}
+            >
+                {#each tabs as tab}
+                    <option value={tab.value}>
+                        {tab.label}{#if tab.value !== 'all'}{' '}({counts[tab.value] ?? 0}){/if}
+                    </option>
+                {/each}
+            </select>
         </div>
         <div class="toolbar-right">
             {#if $session.is_officer}
@@ -156,7 +198,7 @@
         <div class="panel-loading"><Spinner label="Memuat aktivitas…" /></div>
     {:else if error}
         <div class="alert alert-error" role="alert">{error}</div>
-    {:else if filtered.length === 0}
+    {:else if items.length === 0}
         <div class="panel-empty">
             <h2>{filter === 'all' ? 'Belum ada aktivitas' : 'Tidak ada dokumen di kategori ini'}</h2>
             <p>
@@ -166,7 +208,7 @@
             </p>
             <div class="empty-actions">
                 <a class="btn btn-primary" href="{base}/forms/asset-request">Buat permintaan</a>
-                <a class="btn btn-secondary" href="/ui/ticket/new">Buat tiket IT</a>
+                <a class="btn btn-secondary" href="{base}/ticket/new">Buat tiket IT</a>
             </div>
         </div>
     {:else}
@@ -178,7 +220,7 @@
                 <span>Status</span>
                 <span></span>
             </div>
-            {#each filtered as item}
+            {#each items as item}
                 <button
                     type="button"
                     class="activity-table-row"
@@ -203,5 +245,52 @@
                 </button>
             {/each}
         </div>
+
+        {#if totalCount > 0}
+            <div class="pagination">
+                <p class="pagination-info" aria-live="polite">
+                    Menampilkan {pageStart}–{pageEnd} dari {totalCount} dokumen
+                </p>
+
+                {#if totalPages > 1}
+                    <nav class="pagination-controls" aria-label="Navigasi halaman">
+                        <button
+                            type="button"
+                            class="page-btn"
+                            disabled={page === 1}
+                            aria-label="Halaman sebelumnya"
+                            on:click={() => goToPage(page - 1)}
+                        >
+                            <Icon name="arrow-left" size={15} />
+                        </button>
+
+                        {#each pageItems as item}
+                            {#if item === null}
+                                <span class="page-gap" aria-hidden="true">…</span>
+                            {:else}
+                                <button
+                                    type="button"
+                                    class="page-btn"
+                                    aria-current={item === page ? 'page' : undefined}
+                                    on:click={() => goToPage(item)}
+                                >
+                                    {item}
+                                </button>
+                            {/if}
+                        {/each}
+
+                        <button
+                            type="button"
+                            class="page-btn"
+                            disabled={page === totalPages}
+                            aria-label="Halaman berikutnya"
+                            on:click={() => goToPage(page + 1)}
+                        >
+                            <Icon name="arrow-right" size={15} />
+                        </button>
+                    </nav>
+                {/if}
+            </div>
+        {/if}
     {/if}
 </section>

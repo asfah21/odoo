@@ -3,13 +3,13 @@
     import { base } from '$app/paths';
     import {
         ApiError,
-        formatDate,
         trackTicket,
         type PublicTicket,
         type TimelineEvent,
-    } from '$lib/api';
+    } from '$lib/ticket-api';
+    import { formatDateTime } from '$lib/format';
     import StatusBadge from '$lib/components/StatusBadge.svelte';
-    import StatusRail from '$lib/components/StatusRail.svelte';
+    import StatusRail from '$lib/components/ticket/StatusRail.svelte';
     import Spinner from '$lib/components/Spinner.svelte';
     import PageHeader from '$lib/components/PageHeader.svelte';
 
@@ -45,7 +45,7 @@
 </script>
 
 <svelte:head>
-    <title>Status tiket · IT Helpdesk</title>
+    <title>Status tiket · IT Self Service</title>
 </svelte:head>
 
 <PageHeader
@@ -53,7 +53,8 @@
     lede="Pantau posisi tiket dan riwayat penanganannya."
     crumbs={[
         { label: 'Beranda', href: `${base}/` },
-        { label: 'Lacak tiket', href: `${base}/track` },
+        { label: 'Tiket IT', href: `${base}/ticket` },
+        { label: 'Lacak tiket', href: `${base}/ticket/track` },
         { label: 'Status tiket' },
     ]}
 />
@@ -69,8 +70,8 @@
                 <h1>Tiket tidak ditemukan</h1>
                 <p>{error}</p>
                 <div class="empty-actions">
-                    <a href="{base}/track" class="btn btn-primary">Coba lagi</a>
-                    <a href="{base}/new" class="btn btn-secondary">Buat tiket</a>
+                    <a href="{base}/ticket/track" class="btn btn-primary">Coba lagi</a>
+                    <a href="{base}/ticket/new" class="btn btn-secondary">Buat tiket</a>
                 </div>
             </div>
         {:else if ticket}
@@ -85,7 +86,7 @@
 
                 <p class="ticket-updated">
                     Diperbarui
-                    <strong>{formatDate(ticket.updated_at)}</strong>
+                    <strong>{formatDateTime(ticket.updated_at)}</strong>
                 </p>
             </div>
 
@@ -95,7 +96,7 @@
                     <p>
                         Tiket ini sudah ditutup. Kalau masalahnya masih terjadi, buat tiket baru.
                     </p>
-                    <a href="{base}/new" class="btn btn-secondary">Buat tiket baru</a>
+                    <a href="{base}/ticket/new" class="btn btn-secondary">Buat tiket baru</a>
                 </div>
             {:else}
                 <StatusRail statusCode={ticket.status_code} />
@@ -117,7 +118,7 @@
                             {#each events as event, index (event.at + event.label)}
                                 <li class="log-item" class:is-latest={index === 0}>
                                     <time class="log-time" datetime={event.at}>
-                                        {formatDate(event.at)}
+                                        {formatDateTime(event.at)}
                                     </time>
                                     <p class="log-label">{event.label}</p>
                                 </li>
@@ -140,11 +141,11 @@
                         </div>
                         <div class="meta-row">
                             <dt>Dibuat</dt>
-                            <dd class="tnum">{formatDate(ticket.created_at)}</dd>
+                            <dd class="tnum">{formatDateTime(ticket.created_at)}</dd>
                         </div>
                         <div class="meta-row">
                             <dt>Diperbarui</dt>
-                            <dd class="tnum">{formatDate(ticket.updated_at)}</dd>
+                            <dd class="tnum">{formatDateTime(ticket.updated_at)}</dd>
                         </div>
                     </dl>
 

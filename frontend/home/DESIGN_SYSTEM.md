@@ -15,9 +15,9 @@ Principles:
 3. **One accent.** Green is reserved for primary actions, links, active states, and the brand mark.
 4. **Compact but calm.** Standard density: 42px controls, 56px table rows, 8px card radius.
 5. **Accessible by default.** Visible focus, readable contrast, keyboard support, and reduced-motion behaviour are part of the contract.
-6. **Public and internal are distinct.** Ticket pages at `/ui/ticket` share the same tokens and components but remain a separate, no-login app. Authentication applies only to `/ui/home`.
+6. **Public and internal share one app.** Ticket pages at `/ui/home/ticket` use the same shell, tokens, and components, but need no login. Authentication gates only the internal portal routes.
 
-The visual identity comes from the reference in `ximg/`: green `#3F7A1C`, soft green surfaces, slate text, hairline borders, and a cool canvas. We borrow its structure — top bar, title band, white cards, underlined tabs, pill statuses, aside — not its raw dimensions.
+The visual identity comes from the reference in `ximg/`: green `#3F7A1C`, soft green surfaces, slate text, hairline borders, and a cool canvas. We borrow its structure — top bar, title band, white cards, compact filters, pill statuses, aside — not its raw dimensions.
 
 ## 2. Colour tokens
 
@@ -85,7 +85,7 @@ A 4/8 rhythm: 4, 8, 12, 16, 20, 24, 32, 40, 48, 56.
 - The header, page head, content, and footer share the same container.
 - Long prose is capped at 62ch.
 - Forms use `main + 300px aside` above 980px and stack below.
-- No page-level horizontal overflow. Inner scrollers are allowed only for the activity tabs.
+- No page-level horizontal overflow. Inner scrollers are allowed only for wide line tables.
 
 ## 5. Shape and elevation
 
@@ -141,6 +141,7 @@ A 4/8 rhythm: 4, 8, 12, 16, 20, 24, 32, 40, 48, 56.
 - Header row 11.5px uppercase, 600 weight.
 - Rows are full-width buttons with a 1px divider, hover surface, and arrow.
 - Columns: Dokumen, Jenis, Tanggal, Status.
+- The type filter uses a labelled native select with counts in the option labels.
 - Below 760px, headers hide and each row becomes a compact card with the status at the top right.
 
 ### Service cards
@@ -212,15 +213,17 @@ Test at 375, 390, 768, 1024, 1280, and 1440. The page must never scroll horizont
 
 ## 10. Implementation
 
-- Styles are loaded once in `src/routes/+layout.svelte`:
+- Shared styles are loaded once in `src/routes/+layout.svelte`:
   1. `src/app.css` — Tailwind, font, tokens, reset, frame, shell.
   2. `src/lib/styles/components.css` — shared components.
   3. `src/lib/styles/pages.css` — page composition and responsive rules.
+- Ticket-only components live in `src/lib/styles/ticket.css`, loaded by
+  `src/routes/ticket/+layout.svelte`.
 - Do not add page-specific override layers. Add a token or a component rule in the shared files.
 - Reusable components live in `src/lib/components/`:
-  `PageHeader`, `ServiceCard`, `StatusBadge`, `FieldRow`, `FormShell`, `SearchSelect`, `SignaturePad`, `Spinner`, `Icon`.
+  `PageHeader`, `ServiceCard`, `StatusBadge`, `FieldRow`, `FormShell`, `SearchSelect`, `SignaturePad`, `Spinner`, `Icon`, plus `ticket/LookupForm` and `ticket/StatusRail`.
 - Keep API contracts, permissions, routing, document states, signatures, and stock behaviour untouched when editing presentation.
-- `/ui/ticket` is a separate app with its own stylesheet files, but it uses the same tokens, typography, and component patterns described here.
+- Ticket pages live under `src/routes/ticket` and are served at `/ui/home/ticket`; they reuse the internal shell without requiring a session.
 
 ## 11. Do / Don't
 
