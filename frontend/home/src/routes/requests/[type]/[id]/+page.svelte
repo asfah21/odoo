@@ -3,6 +3,7 @@
     import { base } from '$app/paths';
     import { page } from '$app/stores';
     import Icon from '$lib/components/Icon.svelte';
+    import PageHeader from '$lib/components/PageHeader.svelte';
     import StatusBadge from '$lib/components/StatusBadge.svelte';
     import SignaturePad from '$lib/components/SignaturePad.svelte';
     import Spinner from '$lib/components/Spinner.svelte';
@@ -356,7 +357,7 @@
                 redirectToLogin(`${base}/requests/${record.type}/${record.id}`);
                 return;
             }
-            fulfillError = err instanceof Error ? err.message : 'Fulfillment gagal.';
+            fulfillError = err instanceof Error ? err.message : 'Pemenuhan gagal disimpan.';
         } finally {
             fulfillBusy = false;
         }
@@ -364,7 +365,7 @@
 </script>
 
 <svelte:head>
-    <title>{record?.name || 'Detail dokumen'} — IT Self Service</title>
+    <title>{record?.name || 'Detail dokumen'} · IT Self Service</title>
 </svelte:head>
 
 <svelte:window on:keydown={handleFulfillKeydown} />
@@ -379,62 +380,53 @@
         <a class="btn btn-secondary" href="{base}/requests">Kembali ke aktivitas</a>
     </section>
 {:else if record}
-    <section class="detail-head">
-        <div class="frame detail-head-inner">
-            <nav class="crumbs" aria-label="Breadcrumb">
-                <a href="{base}/">Beranda</a>
-                <span aria-hidden="true">/</span>
-                <a href="{base}/requests">Aktivitas</a>
-                <span aria-hidden="true">/</span>
-                <span>{record.name}</span>
-            </nav>
+    <PageHeader
+        title={record.name}
+        lede={`${record.type_label} · ${record.employee?.name || '-'} · ${record.department || 'Belum diisi'} · ${formatDate(record.date)}`}
+        crumbs={[
+            { label: 'Beranda', href: `${base}/` },
+            { label: 'Aktivitas', href: `${base}/requests` },
+            { label: record.name },
+        ]}
+    >
+        <svelte:fragment slot="title-aside">
+            <StatusBadge code={stateTone(record.state)} label={displayState} />
+        </svelte:fragment>
 
-            <div class="detail-title-row">
-                <div>
-                    <p class="eyebrow">{record.type_label}</p>
-                    <h1>{record.name}</h1>
-                    <p class="detail-subtitle">
-                        {record.employee?.name || '-'} • {record.department || 'Tanpa departemen'}
-                        • {formatDate(record.date)}
-                    </p>
-                </div>
-                <div class="detail-actions">
-                    <StatusBadge code={stateTone(record.state)} label={displayState} />
-                    {#if canEditDraft}
-                        <a class="btn btn-secondary btn-sm" href={editHref}>Ubah draft</a>
-                    {/if}
-                    {#if canSubmit}
-                        <button
-                            type="button"
-                            class="btn btn-primary btn-sm"
-                            disabled={submitting}
-                            on:click={submitDraft}
-                        >
-                            {submitting ? 'Mengirim…' : 'Kirim sekarang'}
-                        </button>
-                    {/if}
-                    {#if record.can_download_pdf}
-                        <button
-                            type="button"
-                            class="btn btn-secondary btn-sm"
-                            disabled={pdfBusy}
-                            on:click={downloadPdf}
-                        >
-                            {pdfBusy ? 'Menyiapkan PDF…' : 'Unduh PDF'}
-                        </button>
-                        <button
-                            type="button"
-                            class="btn btn-secondary btn-sm"
-                            disabled={excelBusy}
-                            on:click={downloadExcel}
-                        >
-                            {excelBusy ? 'Menyiapkan Excel…' : 'Unduh Excel'}
-                        </button>
-                    {/if}
-                </div>
-            </div>
-        </div>
-    </section>
+        <svelte:fragment slot="actions">
+            {#if canEditDraft}
+                <a class="btn btn-secondary btn-sm" href={editHref}>Ubah draf</a>
+            {/if}
+            {#if canSubmit}
+                <button
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    disabled={submitting}
+                    on:click={submitDraft}
+                >
+                    {submitting ? 'Mengirim…' : 'Kirim sekarang'}
+                </button>
+            {/if}
+            {#if record.can_download_pdf}
+                <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    disabled={pdfBusy}
+                    on:click={downloadPdf}
+                >
+                    {pdfBusy ? 'Menyiapkan PDF…' : 'Unduh PDF'}
+                </button>
+                <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    disabled={excelBusy}
+                    on:click={downloadExcel}
+                >
+                    {excelBusy ? 'Menyiapkan Excel…' : 'Unduh Excel'}
+                </button>
+            {/if}
+        </svelte:fragment>
+    </PageHeader>
 
     <section class="frame detail-layout">
         <div class="detail-main">
@@ -483,19 +475,19 @@
                     </div>
                     <div class="line-table-wrap">
                         <table class="line-table">
-                            <thead><tr><th>Item</th><th>Diminta</th><th>Terpenuhi</th><th>Sisa</th><th>Status</th></tr></thead>
+                            <thead><tr><th>Item</th><th class="num">Diminta</th><th class="num">Terpenuhi</th><th class="num">Sisa</th><th>Status</th></tr></thead>
                             <tbody>
                                 {#each record.lines || [] as line}
                                     <tr>
-                                        <td>
+                                        <td data-label="Item">
                                             <strong>{line.name}</strong>
                                             {#if line.description}<small>{line.description}</small>{/if}
                                             {#if line.purpose}<small>{line.purpose}</small>{/if}
                                         </td>
-                                        <td>{formatNumber(line.quantity)} {line.uom}</td>
-                                        <td>{formatNumber(line.qty_fulfilled || 0)}</td>
-                                        <td>{formatNumber(line.qty_remaining ?? line.quantity)}</td>
-                                        <td>{line.fulfillment_status_label || '-'}</td>
+                                        <td class="num" data-label="Diminta">{formatNumber(line.quantity)} {line.uom}</td>
+                                        <td class="num" data-label="Terpenuhi">{formatNumber(line.qty_fulfilled || 0)}</td>
+                                        <td class="num" data-label="Sisa">{formatNumber(line.qty_remaining ?? line.quantity)}</td>
+                                        <td data-label="Status">{line.fulfillment_status_label || '-'}</td>
                                     </tr>
                                 {/each}
                             </tbody>
@@ -514,7 +506,7 @@
                     <div class="info-grid">
                         <div class="info-item"><span>Jenis kerusakan</span><strong>{record.damage_type_label || record.damage_type || '-'}</strong></div>
                         <div class="info-item"><span>Aset</span><strong>{record.asset?.label || '-'}</strong></div>
-                        <div class="info-item"><span>Asset tag</span><strong>{record.asset?.asset_tag || '-'}</strong></div>
+                        <div class="info-item"><span>Kode aset</span><strong>{record.asset?.asset_tag || '-'}</strong></div>
                         <div class="info-item"><span>Serial</span><strong>{record.asset?.serial || '-'}</strong></div>
                         <div class="info-item"><span>Kondisi tercatat</span><strong>{record.asset?.condition_label || '-'}</strong></div>
                     </div>
@@ -525,10 +517,10 @@
                 </div>
             {:else if record.type === 'handover'}
                 <div class="detail-card">
-                    <div class="detail-card-head"><h2>Detail handover</h2></div>
+                    <div class="detail-card-head"><h2>Detail serah terima</h2></div>
                     <div class="info-grid">
                         <div class="info-item"><span>Aset</span><strong>{record.asset?.label || '-'}</strong></div>
-                        <div class="info-item"><span>Asset tag</span><strong>{record.asset?.asset_tag || '-'}</strong></div>
+                        <div class="info-item"><span>Kode aset</span><strong>{record.asset?.asset_tag || '-'}</strong></div>
                         <div class="info-item"><span>Serial</span><strong>{record.asset?.serial || '-'}</strong></div>
                         <div class="info-item"><span>Pengirim</span><strong>{record.sender?.name || '-'}</strong></div>
                         <div class="info-item"><span>Penerima</span><strong>{record.receiver?.name || '-'}</strong></div>
@@ -540,10 +532,10 @@
                     <div class="detail-card-head"><h2>Aksesori</h2><span class="detail-count">{record.accessories?.length || 0} item</span></div>
                     <div class="line-table-wrap">
                         <table class="line-table">
-                            <thead><tr><th>Nama</th><th>Jumlah</th><th>Kondisi</th><th>Serial</th></tr></thead>
+                            <thead><tr><th>Nama</th><th class="num">Jumlah</th><th>Kondisi</th><th>Serial</th></tr></thead>
                             <tbody>
                                 {#each record.accessories || [] as line}
-                                    <tr><td>{line.name}</td><td>{formatNumber(line.quantity)}</td><td>{line.condition_label}</td><td>{line.serial_number || '-'}</td></tr>
+                                    <tr><td data-label="Nama">{line.name}</td><td class="num" data-label="Jumlah">{formatNumber(line.quantity)}</td><td data-label="Kondisi">{line.condition_label}</td><td data-label="Serial">{line.serial_number || '-'}</td></tr>
                                 {/each}
                             </tbody>
                         </table>
@@ -561,14 +553,14 @@
                     <div class="text-block"><span>Catatan</span><p>{record.notes || 'Tidak ada catatan.'}</p></div>
                     <div class="line-table-wrap">
                         <table class="line-table">
-                            <thead><tr><th>Item</th><th>Jenis</th><th>Jumlah</th><th>Catatan</th></tr></thead>
+                            <thead><tr><th>Item</th><th>Jenis</th><th class="num">Jumlah</th><th>Catatan</th></tr></thead>
                             <tbody>
                                 {#each record.item_lines || [] as line}
                                     <tr>
-                                        <td><strong>{line.asset?.label || line.consumable?.label || '-'}</strong>{#if line.consumable}<small>{formatNumber(line.qty_available)} {line.uom} tersedia</small>{/if}</td>
-                                        <td>{line.item_type_label}</td>
-                                        <td>{formatNumber(line.quantity)} {line.uom || ''}</td>
-                                        <td>{line.notes || '-'}</td>
+                                        <td data-label="Item"><strong>{line.asset?.label || line.consumable?.label || '-'}</strong>{#if line.consumable}<small>{formatNumber(line.qty_available)} {line.uom} tersedia</small>{/if}</td>
+                                        <td data-label="Jenis">{line.item_type_label}</td>
+                                        <td class="num" data-label="Jumlah">{formatNumber(line.quantity)} {line.uom || ''}</td>
+                                        <td data-label="Catatan">{line.notes || '-'}</td>
                                     </tr>
                                 {/each}
                             </tbody>
@@ -599,16 +591,16 @@
                     <div class="text-block"><span>Catatan</span><p>{record.notes || 'Tidak ada catatan.'}</p></div>
                     <div class="line-table-wrap">
                         <table class="line-table">
-                            <thead><tr><th>Item</th><th>Jumlah</th><th>Kondisi</th><th>Serial</th><th>Catatan</th></tr></thead>
+                            <thead><tr><th>Item</th><th class="num">Jumlah</th><th>Kondisi</th><th>Serial</th><th>Catatan</th></tr></thead>
                             <tbody>
                                 {#each record.return_lines || [] as line}
                                     <tr>
-                                        <td>
+                                        <td data-label="Item">
                                             <strong>{line.asset?.label || line.consumable?.label || line.name || '-'}</strong>
                                             {#if line.source_reference}<small>Sumber: {line.source_reference}</small>{/if}
                                         </td>
-                                        <td>{formatNumber(line.quantity)}</td>
-                                        <td>
+                                        <td class="num" data-label="Jumlah">{formatNumber(line.quantity)}</td>
+                                        <td data-label="Kondisi">
                                             {#if canEditReturn}
                                                 <select
                                                     class="input select input-compact"
@@ -620,16 +612,16 @@
                                                             (event.currentTarget as HTMLSelectElement).value,
                                                         )}
                                                 >
-                                                    <option value="good">Good</option>
-                                                    <option value="degraded">Degraded</option>
-                                                    <option value="broken">Broken</option>
+                                                    <option value="good">Baik</option>
+                                                    <option value="degraded">Menurun</option>
+                                                    <option value="broken">Rusak</option>
                                                 </select>
                                             {:else}
                                                 {line.condition_label || '-'}
                                             {/if}
                                         </td>
-                                        <td>{line.serial_number || '-'}</td>
-                                        <td>
+                                        <td data-label="Serial">{line.serial_number || '-'}</td>
+                                        <td data-label="Catatan">
                                             {#if canEditReturn}
                                                 <input
                                                     class="input input-compact"
@@ -696,13 +688,13 @@
             <div class="aside-card">
                 <p class="eyebrow">Pemohon</p>
                 <p class="aside-value">{record.employee?.name || record.sender?.name || '-'}</p>
-                <p class="aside-hint">{record.department || 'Tanpa departemen'}</p>
+                <p class="aside-hint">{record.department || 'Belum diisi'}</p>
                 {#if record.employee?.job_title}<p class="aside-hint">{record.employee.job_title}</p>{/if}
             </div>
 
             {#if $session.is_officer && record.type !== 'handover' && record.type !== 'item-handover' && record.type !== 'asset-return'}
                 <div class="aside-card">
-                    <p class="eyebrow">Aksi IT Officer</p>
+                    <p class="eyebrow">Tindakan IT</p>
                     <div class="officer-actions">
                         {#if record.type === 'damage-report' && record.state === 'draft'}
                             <button type="button" class="btn btn-primary btn-sm" disabled={actionBusy} on:click={() => performAction('confirm')}>Konfirmasi kerusakan</button>
@@ -715,13 +707,13 @@
                         {:else if record.type === 'material-request' && record.state === 'submitted'}
                             <button type="button" class="btn btn-primary btn-sm" disabled={actionBusy} on:click={() => performAction('approve')}>Setujui</button>
                         {:else if record.type === 'material-request' && (record.state === 'approved' || record.state === 'partially_fulfilled')}
-                            <button type="button" class="btn btn-primary btn-sm" disabled={actionBusy} bind:this={fulfillTrigger} on:click={openFulfill}>Fulfill material</button>
+                            <button type="button" class="btn btn-primary btn-sm" disabled={actionBusy} bind:this={fulfillTrigger} on:click={openFulfill}>Penuhi permintaan</button>
                         {/if}
                         {#if (record.type === 'asset-request' || record.type === 'account-request') && (record.state === 'submitted' || record.state === 'approved')}
-                            <button type="button" class="btn btn-secondary btn-sm" disabled={actionBusy} on:click={() => performAction('reject')}>Tolak</button>
+                            <button type="button" class="btn btn-danger-ghost btn-sm" disabled={actionBusy} on:click={() => performAction('reject')}>Tolak</button>
                         {/if}
                         {#if record.type === 'material-request' && (record.state === 'submitted' || record.state === 'approved' || record.state === 'partially_fulfilled')}
-                            <button type="button" class="btn btn-secondary btn-sm" disabled={actionBusy} on:click={() => performAction('reject')}>Tolak</button>
+                            <button type="button" class="btn btn-danger-ghost btn-sm" disabled={actionBusy} on:click={() => performAction('reject')}>Tolak</button>
                         {/if}
                     </div>
                 </div>
@@ -729,7 +721,7 @@
 
             <div class="aside-card aside-card-soft">
                 <p class="eyebrow">Bantuan</p>
-                <p class="aside-hint">Butuh perubahan setelah dokumen dikirim? Hubungi tim IT atau buat tiket bantuan.</p>
+                <p class="aside-hint">Perlu perubahan setelah dokumen dikirim? Hubungi tim IT.</p>
                 <a class="text-link" href="/ui/ticket/new">
                     Buat tiket IT
                     <Icon name="arrow-up-right" size={14} />
@@ -751,8 +743,8 @@
             >
                 <div class="modal-head">
                     <div>
-                        <p class="eyebrow">Material Request</p>
-                        <h2 id="fulfill-title">Fulfill material</h2>
+                        <p class="eyebrow">Permintaan material</p>
+                        <h2 id="fulfill-title">Penuhi permintaan</h2>
                     </div>
                     <button type="button" class="modal-close" aria-label="Tutup" on:click={closeFulfill}>
                         <Icon name="x" size={18} />
@@ -774,7 +766,7 @@
                 <div class="modal-actions">
                     <button type="button" class="btn btn-secondary" on:click={closeFulfill}>Batal</button>
                     <button type="button" class="btn btn-primary" disabled={fulfillBusy} on:click={submitFulfill}>
-                        {fulfillBusy ? 'Menyimpan…' : 'Simpan fulfillment'}
+                        {fulfillBusy ? 'Menyimpan…' : 'Simpan pemenuhan'}
                     </button>
                 </div>
             </div>

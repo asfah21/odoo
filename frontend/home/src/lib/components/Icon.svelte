@@ -1,7 +1,7 @@
 <script lang="ts">
     export let name = 'circle';
     export let size = 20;
-    export let strokeWidth = 1.75;
+    export let strokeWidth = 1.5;
     export let label = '';
 </script>
 

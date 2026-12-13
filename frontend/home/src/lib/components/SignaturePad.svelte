@@ -24,7 +24,7 @@
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
         context.fillStyle = '#ffffff';
         context.fillRect(0, 0, width, height);
-        context.strokeStyle = '#103525';
+        context.strokeStyle = '#111827';
         context.lineWidth = 2.4;
         context.lineCap = 'round';
         context.lineJoin = 'round';

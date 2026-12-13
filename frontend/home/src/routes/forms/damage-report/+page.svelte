@@ -130,7 +130,7 @@
 </script>
 
 <svelte:head>
-    <title>Laporan Kerusakan — IT Self Service</title>
+    <title>Laporan Kerusakan · IT Self Service</title>
 </svelte:head>
 
 {#if loading}
@@ -140,7 +140,7 @@
         <p class="eyebrow">Formulir karyawan</p>
         <h1>Data karyawan belum terhubung</h1>
         <p class="empty-lede">
-            Akun Odoo Anda belum memiliki data karyawan. Hubungi tim IT agar akun
+            Akun Anda belum terhubung ke data karyawan. Hubungi tim IT agar akun
             dihubungkan sebelum mengirim laporan.
         </p>
         <a class="btn btn-secondary" href="{base}/">Kembali ke beranda</a>
@@ -154,11 +154,10 @@
     </section>
 {:else}
     <FormShell
-        eyebrow="Formulir karyawan"
         title={recordId ? 'Ubah Laporan Kerusakan' : 'Laporan Kerusakan'}
         lede="Laporkan aset yang rusak atau bermasalah. Tim IT akan mengonfirmasi laporan dan menindaklanjuti perbaikan."
         submitLabel={recordId ? 'Simpan dan kirim' : 'Kirim laporan'}
-        draftLabel="Simpan draft"
+        draftLabel="Simpan draf"
         note="Laporan yang dikirim akan berstatus menunggu konfirmasi IT. Kondisi aset diperbarui setelah dikonfirmasi."
         {submitting}
         {error}
@@ -168,7 +167,7 @@
         <div class="form-block">
             <div class="form-block-head">
                 <h2>Pelapor</h2>
-                <p>Diambil otomatis dari akun Odoo yang sedang aktif.</p>
+                <p>Diambil otomatis dari akun yang sedang aktif.</p>
             </div>
             <div class="field-grid">
                 <FieldRow label="Nama pelapor" forId="reporter">
@@ -209,7 +208,7 @@
                 </FieldRow>
                 <FieldRow label="Jenis kerusakan" forId="damage-type" required>
                     <select id="damage-type" class="input select" bind:value={damageType} required>
-                        <option value="">Pilih jenis kerusakan…</option>
+                        <option value="">Pilih jenis kerusakan</option>
                         {#each config?.choices.damage_types || [] as option}
                             <option value={option.value}>{option.label}</option>
                         {/each}
@@ -226,7 +225,7 @@
                     id="damage-asset"
                     endpoint="/lookups/assets"
                     extra={assetExtra}
-                    placeholder="Cari nama aset atau asset tag…"
+                    placeholder="Cari nama aset atau kode aset…"
                     selected={asset}
                     onSelect={selectAsset}
                     required
@@ -240,7 +239,7 @@
             >
                 <textarea
                     id="description"
-                    class="input textarea"
+                    class="input"
                     rows="5"
                     maxlength="5000"
                     placeholder="Contoh: Layar berkedip dan mati sendiri saat aplikasi dibuka…"
@@ -254,7 +253,7 @@
             >
                 <textarea
                     id="action-taken"
-                    class="input textarea"
+                    class="input"
                     rows="3"
                     maxlength="5000"
                     bind:value={actionTaken}
@@ -274,7 +273,7 @@
                     <p class="eyebrow">Aset terpilih</p>
                     <p class="aside-value">{assetMeta.label}</p>
                     <div class="summary-row">
-                        <span>Asset tag</span>
+                        <span>Kode aset</span>
                         <strong>{assetMeta.asset_tag || '-'}</strong>
                     </div>
                     <div class="summary-row">

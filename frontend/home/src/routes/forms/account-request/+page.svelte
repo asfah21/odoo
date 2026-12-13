@@ -99,7 +99,7 @@
 </script>
 
 <svelte:head>
-    <title>Permintaan Akun — IT Self Service</title>
+    <title>Permintaan Akun · IT Self Service</title>
 </svelte:head>
 
 {#if loading}
@@ -109,7 +109,7 @@
         <p class="eyebrow">Formulir karyawan</p>
         <h1>Data karyawan belum terhubung</h1>
         <p class="empty-lede">
-            Akun Odoo Anda belum memiliki data karyawan. Hubungi tim IT agar akun
+            Akun Anda belum terhubung ke data karyawan. Hubungi tim IT agar akun
             dihubungkan sebelum mengirim permintaan.
         </p>
         <a class="btn btn-secondary" href="{base}/">Kembali ke beranda</a>
@@ -123,11 +123,10 @@
     </section>
 {:else}
     <FormShell
-        eyebrow="Formulir karyawan"
         title={recordId ? 'Ubah Permintaan Akun' : 'Permintaan Akun'}
         lede="Ajukan akun kerja baru atau akses aplikasi yang dibutuhkan untuk pekerjaan Anda."
         submitLabel={recordId ? 'Simpan dan kirim' : 'Kirim permintaan'}
-        draftLabel="Simpan draft"
+        draftLabel="Simpan draf"
         note="Pastikan jenis akun dan alasannya sudah benar. Tim IT akan memverifikasi permintaan."
         {submitting}
         {error}
@@ -137,7 +136,7 @@
         <div class="form-block">
             <div class="form-block-head">
                 <h2>Pemohon</h2>
-                <p>Diambil otomatis dari akun Odoo yang sedang aktif.</p>
+                <p>Diambil otomatis dari akun yang sedang aktif.</p>
             </div>
             <div class="field-grid">
                 <FieldRow label="Nama pemohon" forId="requester">
@@ -178,7 +177,7 @@
                 </FieldRow>
                 <FieldRow label="Jenis akun" forId="account-type" required>
                     <select id="account-type" class="input select" bind:value={accountType} required>
-                        <option value="">Pilih jenis akun…</option>
+                        <option value="">Pilih jenis akun</option>
                         {#each config?.choices.account_types || [] as option}
                             <option value={option.value}>{option.label}</option>
                         {/each}
@@ -186,13 +185,13 @@
                 </FieldRow>
             </div>
             <FieldRow
-                label="Alasan / kebutuhan akses"
+                label="Alasan kebutuhan akses"
                 forId="reason"
                 hint="Sebutkan pekerjaan atau tim yang membutuhkan akses ini."
             >
                 <textarea
                     id="reason"
-                    class="input textarea"
+                    class="input"
                     rows="5"
                     maxlength="5000"
                     placeholder="Contoh: Membutuhkan akses Google Workspace untuk kolaborasi tim…"
@@ -221,7 +220,7 @@
                 </p>
             </div>
             <div class="aside-card aside-card-soft">
-                <p class="aside-label">Tanggal dibuat</p>
+                <p class="aside-label">Tanggal permintaan</p>
                 <p class="aside-value">{formatDate(requestDate)}</p>
                 <p class="aside-hint">Nomor dokumen dibuat otomatis saat disimpan.</p>
             </div>

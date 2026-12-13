@@ -112,17 +112,17 @@
 </script>
 
 <svelte:head>
-    <title>Pengembalian Aset — IT Self Service</title>
+    <title>Pengembalian Aset · IT Self Service</title>
 </svelte:head>
 
 {#if loading}
     <section class="frame form-loading"><Spinner label="Menyiapkan formulir…" /></section>
 {:else if notOfficer}
     <section class="frame empty-page">
-        <p class="eyebrow">Khusus IT Officer</p>
+        <p class="eyebrow">Khusus tim IT</p>
         <h1>Akses terbatas</h1>
         <p class="empty-lede">
-            Formulir Pengembalian Aset hanya dapat digunakan oleh IT Officer.
+            Formulir Pengembalian Aset hanya dapat digunakan oleh tim IT.
         </p>
         <a class="btn btn-secondary" href="{base}/">Kembali ke beranda</a>
     </section>
@@ -135,11 +135,10 @@
     </section>
 {:else}
     <FormShell
-        eyebrow="Dokumen IT Officer"
         title={recordId ? 'Ubah Pengembalian Aset' : 'Pengembalian Aset'}
         lede="Buat dokumen pengembalian, lalu muat aset aktif karyawan dari halaman detail."
-        submitLabel={recordId ? 'Simpan perubahan' : 'Simpan & buka detail'}
-        note="Setelah draft dibuat, gunakan tombol Muat item untuk mengambil aset, aksesori, dan consumable terkait."
+        submitLabel={recordId ? 'Simpan perubahan' : 'Simpan dan buka detail'}
+        note="Setelah draf dibuat, gunakan tombol Muat item untuk mengambil aset, aksesori, dan bahan habis pakai terkait."
         {submitting}
         {error}
         onSubmit={save}
@@ -164,7 +163,7 @@
                     <SearchSelect
                         id="return-receiver"
                         endpoint="/lookups/employees"
-                        placeholder="Cari nama IT Officer…"
+                        placeholder="Cari nama anggota tim IT…"
                         selected={receiver}
                         onSelect={(option) => (receiver = option)}
                         required
@@ -197,8 +196,8 @@
             <div class="aside-card">
                 <p class="eyebrow">Alur dokumen</p>
                 <ol class="flow-list">
-                    <li><span>1</span><div><strong>Buat draft</strong><small>Tentukan karyawan dan penerima IT.</small></div></li>
-                    <li><span>2</span><div><strong>Muat item</strong><small>Ambil aset aktif, aksesori, dan consumable.</small></div></li>
+                    <li><span>1</span><div><strong>Buat draf</strong><small>Tentukan karyawan dan penerima IT.</small></div></li>
+                    <li><span>2</span><div><strong>Muat item</strong><small>Ambil aset aktif, aksesori, dan bahan habis pakai.</small></div></li>
                     <li><span>3</span><div><strong>Tanda tangan</strong><small>Konfirmasi pengembalian dan proses stok.</small></div></li>
                 </ol>
             </div>

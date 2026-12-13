@@ -4,8 +4,8 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Barlow', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-                display: ['Barlow Condensed', 'Arial Narrow', 'sans-serif'],
+                sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                display: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
             },
         },
     },

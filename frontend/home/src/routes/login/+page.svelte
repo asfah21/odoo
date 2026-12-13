@@ -1,5 +1,4 @@
 <script lang="ts">
-    import '$lib/login.css';
     import { onMount } from 'svelte';
     import { base } from '$app/paths';
     import { page } from '$app/stores';
@@ -9,8 +8,8 @@
     import { loadSession } from '$lib/session';
 
     const errorMessages: Record<string, string> = {
-        invalid: 'Email atau password salah.',
-        db: 'Database tidak ditemukan.',
+        invalid: 'Email atau kata sandi salah.',
+        db: 'Konfigurasi login tidak ditemukan. Hubungi tim IT.',
         error: 'Login gagal. Coba lagi.',
     };
 
@@ -48,14 +47,14 @@
         csrfToken = state.csrf_token || '';
         db = state.db || '';
         if (!csrfToken && !error) {
-            error = 'Sesi login gagal dimuat. Muat ulang halaman.';
+            error = 'Sesi login tidak dapat dimuat. Muat ulang halaman.';
         }
         loading = false;
     });
 </script>
 
 <svelte:head>
-    <title>Masuk — IT Self Service</title>
+    <title>Masuk · IT Self Service</title>
 </svelte:head>
 
 <div class="login-page">
@@ -68,7 +67,7 @@
         <div class="login-card">
             <div class="login-card-head">
                 <h1>Masuk</h1>
-                <p>Gunakan akun Odoo.</p>
+                <p>Gunakan akun perusahaan Anda.</p>
             </div>
 
             {#if loading}
@@ -95,13 +94,13 @@
                     <input type="hidden" name="type" value="password" />
 
                     <div class="login-field">
-                        <label for="login">Email / Username</label>
+                        <label for="login">Email atau nama pengguna</label>
                         <input
                             id="login"
                             class="login-input"
                             type="text"
                             name="login"
-                            placeholder="Email atau username"
+                            placeholder="nama@perusahaan.com"
                             autocomplete="username"
                             autocapitalize="off"
                             required
@@ -109,14 +108,14 @@
                     </div>
 
                     <div class="login-field">
-                        <label for="password">Password</label>
+                        <label for="password">Kata sandi</label>
                         <div class="login-input-wrap">
                             <input
                                 id="password"
                                 class="login-input"
                                 type={showPassword ? 'text' : 'password'}
                                 name="password"
-                                placeholder="Masukkan password"
+                                placeholder="Masukkan kata sandi"
                                 autocomplete="current-password"
                                 required
                                 maxlength="4096"
@@ -125,13 +124,13 @@
                                 type="button"
                                 class="login-toggle"
                                 aria-label={showPassword
-                                    ? 'Sembunyikan password'
-                                    : 'Tampilkan password'}
+                                    ? 'Sembunyikan kata sandi'
+                                    : 'Tampilkan kata sandi'}
                                 aria-pressed={showPassword}
                                 aria-controls="password"
                                 title={showPassword
-                                    ? 'Sembunyikan password'
-                                    : 'Tampilkan password'}
+                                    ? 'Sembunyikan kata sandi'
+                                    : 'Tampilkan kata sandi'}
                                 on:click={() => (showPassword = !showPassword)}
                             >
                                 <Icon name={showPassword ? 'eye-off' : 'eye'} size={18} />
@@ -147,15 +146,11 @@
                         {submitting ? 'Memproses…' : 'Masuk'}
                     </button>
                 </form>
-
-                <div class="login-links">
-                    <a href="{base}/">Kembali ke portal</a>
-                </div>
             {/if}
         </div>
 
         <p class="login-help">
-            Butuh bantuan? <a href="/ui/ticket/new">Buat tiket</a>
+            Butuh bantuan? <a href="/ui/ticket/new">Buat tiket IT</a>
         </p>
     </div>
 </div>

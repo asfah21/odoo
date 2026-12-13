@@ -6,7 +6,7 @@
 </script>
 
 <svelte:head>
-    <title>{isNotFound ? 'Halaman tidak ditemukan' : 'Terjadi kesalahan'} — IT Self Service</title>
+    <title>{isNotFound ? 'Halaman tidak ditemukan' : 'Terjadi kesalahan'} · IT Self Service</title>
 </svelte:head>
 
 <section class="frame empty-page">

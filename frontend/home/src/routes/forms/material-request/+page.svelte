@@ -195,7 +195,7 @@
 </script>
 
 <svelte:head>
-    <title>Permintaan Material — IT Self Service</title>
+    <title>Permintaan Material · IT Self Service</title>
 </svelte:head>
 
 {#if loading}
@@ -205,7 +205,7 @@
         <p class="eyebrow">Formulir karyawan</p>
         <h1>Data karyawan belum terhubung</h1>
         <p class="empty-lede">
-            Akun Odoo Anda belum memiliki data karyawan. Hubungi tim IT agar akun
+            Akun Anda belum terhubung ke data karyawan. Hubungi tim IT agar akun
             dihubungkan sebelum mengirim permintaan.
         </p>
         <a class="btn btn-secondary" href="{base}/">Kembali ke beranda</a>
@@ -219,11 +219,10 @@
     </section>
 {:else}
     <FormShell
-        eyebrow="Formulir karyawan"
         title={recordId ? 'Ubah Permintaan Material' : 'Permintaan Material'}
         lede="Ajukan kebutuhan material IT dalam satu daftar. Jelaskan penggunaan setiap item agar mudah diverifikasi."
         submitLabel={recordId ? 'Simpan dan kirim' : 'Kirim permintaan'}
-        draftLabel="Simpan draft"
+        draftLabel="Simpan draf"
         note="Baris yang sudah tersimpan tidak dapat dihapus dari portal. Hubungi IT jika perlu mengubah susunan item."
         {submitting}
         {error}
@@ -233,7 +232,7 @@
         <div class="form-block">
             <div class="form-block-head">
                 <h2>Pemohon</h2>
-                <p>Diambil otomatis dari akun Odoo yang sedang aktif.</p>
+                <p>Diambil otomatis dari akun yang sedang aktif.</p>
             </div>
             <div class="field-grid">
                 <FieldRow label="Nama pemohon" forId="requester">
@@ -287,7 +286,7 @@
             <FieldRow label="Alasan permintaan" forId="reason">
                 <textarea
                     id="reason"
-                    class="input textarea"
+                    class="input"
                     rows="3"
                     maxlength="5000"
                     placeholder="Contoh: Kebutuhan operasional tim untuk bulan ini…"
@@ -395,7 +394,7 @@
             <FieldRow label="Catatan" forId="notes" hint="Opsional. Tambahkan informasi yang belum tercakup di atas.">
                 <textarea
                     id="notes"
-                    class="input textarea"
+                    class="input"
                     rows="3"
                     maxlength="5000"
                     bind:value={notes}
@@ -429,9 +428,9 @@
                 </p>
             </div>
             <div class="aside-card aside-card-soft">
-                <p class="aside-label">Tanggal dibuat</p>
+                <p class="aside-label">Tanggal permintaan</p>
                 <p class="aside-value">{formatDate(requestDate)}</p>
-                <p class="aside-hint">Gunakan tombol “Simpan draft” untuk melanjutkan nanti.</p>
+                <p class="aside-hint">Gunakan tombol “Simpan draf” untuk melanjutkan nanti.</p>
             </div>
         </svelte:fragment>
     </FormShell>

@@ -1,287 +1,241 @@
 # IT Self Service — Design System
 
-Version: 1.0 · Portal: `/ui/home` · App: SvelteKit + Tailwind base layer
+Version 2.0 · Portal `/ui/home` · SvelteKit + Tailwind base
 
-This document is the source of truth for the visual language of the internal IT portal. It covers tokens, layout, component rules, responsive behaviour, accessibility, and implementation notes.
+This document is the source of truth for the visual language of the internal IT portal. It covers tokens, layout, components, content, accessibility, and implementation.
 
 ## 1. Direction
 
-**Quiet service desk.** The portal should feel calm, credible, and fast to scan — not like a marketing dashboard or an AI-generated admin template.
+**Quiet operations.** The portal should feel like a well-made internal tool: calm, credible, and fast to scan. It is not a marketing page and not a dashboard template.
 
 Principles:
 
-1. **One clear action per area.** A page should make the next useful action obvious.
-2. **Editorial hierarchy.** Large condensed headings, quiet body copy, generous whitespace.
-3. **Structure over decoration.** Borders, alignment, and type do the work. Avoid stacked shadows, glows, and decorative badges.
-4. **One brand accent.** Forest green is reserved for primary actions, active states, and brand marks. Amber is used only for attention.
-5. **Accessible by default.** Visible focus, readable contrast, keyboard support, and reduced-motion behaviour are part of the component contract.
-6. **Public and internal are distinct.** Ticket pages stay public and keep their existing visual language. Internal portal pages use this system and require Odoo login.
+1. **One clear action per area.** Each section makes the next useful action obvious.
+2. **Structure over decoration.** Borders, alignment, and typography carry the hierarchy. No gradients, glows, or stacked shadows.
+3. **One accent.** Green is reserved for primary actions, links, active states, and the brand mark.
+4. **Compact but calm.** Standard density: 42px controls, 56px table rows, 8px card radius.
+5. **Accessible by default.** Visible focus, readable contrast, keyboard support, and reduced-motion behaviour are part of the contract.
+6. **Public and internal are distinct.** Ticket pages at `/ui/ticket` keep their own visual language. This system applies to `/ui/home`.
 
-The direction follows the UI/UX Pro Max result for an internal service portal: **Minimalism / Swiss style**, balanced variance, subtle motion, and standard density, adapted to the existing GSI green identity.
+The visual identity comes from the reference in `ximg/`: green `#3F7A1C`, soft green surfaces, slate text, hairline borders, and a cool canvas. We borrow its structure — top bar, title band, white cards, underlined tabs, pill statuses, aside — not its raw dimensions.
 
-## 2. Color tokens
+## 2. Colour tokens
 
-Semantic roles live in `src/design-system.css`. Do not introduce raw hex values in page components when a token exists.
+Tokens live in `src/app.css`. Components must not introduce raw hex values when a token exists.
 
 | Token | Value | Usage |
 | --- | --- | --- |
-| `--ds-canvas` | `#f6f7f2` | App background |
-| `--ds-canvas-raised` | `#fbfcf8` | Header, page heads, footer |
-| `--ds-surface` | `#ffffff` | Cards, sheets, inputs |
-| `--ds-surface-muted` | `#eef3ec` | Subtle grouped surfaces |
-| `--ds-surface-strong` | `#e3ece5` | Strong selected surface |
-| `--ds-ink` | `#162219` | Primary text |
-| `--ds-ink-soft` | `#35463b` | Secondary headings and body |
-| `--ds-muted` | `#647267` | Helper text, metadata |
-| `--ds-muted-strong` | `#4b5a50` | Dense secondary copy |
-| `--ds-border` | `#dde4da` | Default dividers and card borders |
-| `--ds-border-strong` | `#c3cec1` | Input borders, stronger separation |
-| `--ds-primary` | `#16452e` | Primary buttons, links, brand |
-| `--ds-primary-strong` | `#0f3422` | Hover, dark hero/detail header |
-| `--ds-primary-soft` | `#e7f0e9` | Icon tiles, active nav, soft badges |
-| `--ds-primary-wash` | `#f0f6f1` | Hover surfaces, officer panel |
-| `--ds-accent` | `#9a6726` | Rare editorial accent |
-| `--ds-success` | `#2f6a46` | Approved / completed |
-| `--ds-warning` | `#8a5a12` | Draft, attention, pending |
-| `--ds-danger` | `#a33a2b` | Rejected, destructive, error |
-| `--ds-info` | `#2c5573` | Submitted / informational |
-| `--ds-ring` | `#2b7a50` | Focus ring |
+| `--ui-canvas` | `#F4F7FA` | App background |
+| `--ui-surface` | `#FFFFFF` | Cards, sheets, inputs |
+| `--ui-surface-muted` | `#F1F5F9` | Table heads, read-only fields, segmented tracks |
+| `--ui-surface-hover` | `#F8FAFC` | Row and card hover |
+| `--ui-ink` | `#111827` | Primary text |
+| `--ui-ink-soft` | `#475569` | Secondary text and labels |
+| `--ui-muted` | `#5A6A7E` | Metadata and helper text (≥4.5:1 on all surfaces) |
+| `--ui-border` | `#E2E8F0` | Dividers and card borders |
+| `--ui-border-strong` | `#CBD5E1` | Input borders and stronger separation |
+| `--ui-primary` | `#3F7A1C` | Primary buttons, links, brand |
+| `--ui-primary-hover` | `#356916` | Hover and active text |
+| `--ui-primary-soft` | `#EEF7E6` | Icon tiles, active nav, soft badges |
+| `--ui-primary-border` | `#D7EAC6` | Soft card border |
+| `--ui-primary-wash` | `#F7FBF3` | Tinted supporting card |
+| `--ui-info` / `--ui-info-soft` | `#2462AF` / `#EFF6FF` | Submitted, informational |
+| `--ui-success` / `--ui-success-soft` | `#2F6A46` / `#ECFDF3` | Approved, done |
+| `--ui-warning` / `--ui-warning-soft` | `#92400E` / `#FEF3C7` | Draft, pending, attention |
+| `--ui-danger` / `--ui-danger-soft` | `#B91C1C` / `#FEE2E2` | Rejected, destructive, errors |
 
-Aliases such as `--forest`, `--paper`, `--ink`, `--line`, `--mint`, and `--focus` are mapped to the new tokens so older selectors inherit the corrected palette.
+Status is never communicated by colour alone. Every badge includes text.
 
 ## 3. Typography
 
-Fonts are bundled locally:
+**Inter** variable, self-hosted in `src/lib/fonts/inter-latin-var.woff2`, weights 400–700. Fallback: Segoe UI, system-ui.
 
-- **Display:** Barlow Condensed 600/700 — page titles, section headings, card titles.
-- **Body/UI:** Barlow 400/500/600 — body copy, labels, buttons, metadata.
-
-| Token | Size | Typical use |
+| Token | Size | Usage |
 | --- | --- | --- |
-| `--ds-text-2xs` | 10.5px | Eyebrow, all-caps labels |
-| `--ds-text-xs` | 11.5px | Metadata, helper text |
-| `--ds-text-sm` | 12.5px | Dense UI, table headers |
-| `--ds-text-base` | 14px | Buttons, form labels |
-| `--ds-text-md` | 15px | Body copy |
-| `--ds-text-lg` | 16px | Lead paragraphs |
-| `--ds-text-xl` | 20px | Card titles, summary values |
-| `--ds-text-2xl` | 26px | Section titles |
-| `--ds-text-3xl` | 34px | Empty-state headings |
-| `--ds-text-4xl` | 44px | Large page titles |
-| `--ds-text-5xl` | 58px | Home hero (clamped) |
+| `--ui-text-xs` | 11.5px | Table heads, eyebrows, compact labels |
+| `--ui-text-sm` | 12.5px | Metadata, helper text, secondary UI |
+| `--ui-text-md` | 13.5px | Body, inputs, buttons, table cells |
+| `--ui-text-lg` | 14.5px | Service-card titles |
+| `--ui-text-xl` | 17px | Section headings |
+| `--ui-text-2xl` | 24px | Login and mobile page titles |
+| `--ui-text-3xl` | 28px | Page titles (24px below 760px) |
 
 Rules:
 
-- Page titles use `clamp()` and a line-height near `0.9–1.0`.
-- Body copy uses line-height `1.55–1.65`.
-- Uppercase is reserved for labels/eyebrows. Do not uppercase sentences.
-- Use tabular/modern numerals only where comparison matters; default numerals otherwise.
+- Line height: headings 1.2–1.35, body 1.5–1.6, metadata 1.4–1.45.
+- Page titles use 600 weight and `-0.02em` tracking.
+- Uppercase is reserved for short labels, table heads, and eyebrows. Never uppercase sentences.
+- Use tabular numerals for dates, counts, and numeric table columns.
+- Do not introduce sizes between the tokens above.
 
-## 4. Spacing
+## 4. Spacing and layout
 
-A 4/8 rhythm:
+A 4/8 rhythm: 4, 8, 12, 16, 20, 24, 32, 40, 48, 56.
 
-| Token | Value |
+| Item | Value |
 | --- | --- |
-| `--ds-space-1` | 4px |
-| `--ds-space-2` | 8px |
-| `--ds-space-3` | 12px |
-| `--ds-space-4` | 16px |
-| `--ds-space-5` | 20px |
-| `--ds-space-6` | 24px |
-| `--ds-space-7` | 32px |
-| `--ds-space-8` | 40px |
-| `--ds-space-9` | 48px |
-| `--ds-space-10` | 64px |
-| `--ds-space-11` | 80px |
+| Container | `--ui-container: 1120px` |
+| Page gutter | `clamp(20px, 3vw, 32px)` |
+| Header | 60px desktop; static two-row layout below 760px |
+| Page head | 26px top, 28px bottom |
+| Section rhythm | 32px between sections, 56px before the footer |
+| Card padding | 16–20px |
+| Grid gap | 12px cards, 16–20px fields |
 
-Use spacing tokens for padding, gaps, and vertical rhythm. Avoid arbitrary values unless matching an existing native control.
+- The header, page head, content, and footer share the same container.
+- Long prose is capped at 62ch.
+- Forms use `main + 300px aside` above 980px and stack below.
+- No page-level horizontal overflow. Inner scrollers are allowed only for the activity tabs.
 
-## 5. Layout and grid
-
-- Container: `--ds-container: 1200px`.
-- Global horizontal padding: `clamp(20px, 3vw, 32px)`.
-- Header height: `64px` desktop, `60px` compact.
-- Home hero: 2 columns on wide screens, 1 column below `1024px`.
-- Service directory: 2 columns ≥ `681px`, 1 column below.
-- Forms: main sheet + aside at ≥ `901px`; stacked below.
-- Detail: main content + aside at ≥ `901px`; aside becomes a 2-column grid on tablet and 1 column on phone.
-- Content width should stay predictable; long prose is capped with `ch` measures (48–62ch).
-
-Breakpoints:
-
-| Breakpoint | Behaviour |
-| --- | --- |
-| `1024px` | Home hero and lower section collapse to one column |
-| `900px` | Navigation moves to a second row; forms/details stack |
-| `680px` | Service cards stack; dense tables become horizontally scrollable; header compacts |
-
-## 6. Shape and elevation
+## 5. Shape and elevation
 
 | Token | Value | Usage |
 | --- | --- | --- |
-| `--ds-radius-xs` | 2px | Tiny tags |
-| `--ds-radius-sm` | 4px | Buttons, inputs, icon tiles |
-| `--ds-radius-md` | 8px | Cards, sheets, panels, modal |
-| `--ds-radius-lg` | 12px | Large feature surface (rare) |
-| `--ds-radius-pill` | 999px | Status pills and counts |
+| `--ui-radius-sm` | 6px | Buttons, inputs, icon tiles |
+| `--ui-radius-md` | 8px | Cards, sheets, tables |
+| `--ui-radius-lg` | 10px | Modal and login card |
+| pill | 999px | Status badges, account chip |
 
-- Default shadow is `none`. Use `--ds-shadow-xs` for subtle lifts and `--ds-shadow-md` for modals only.
-- Do not use offset/solid “neo-brutalist” shadows.
-- Cards should normally be defined by a 1px border, not a shadow.
+- Borders define surfaces. Shadows are limited to dropdowns and modals (`--ui-shadow-md`).
+- Do not stack cards inside cards.
+- No hard-offset or coloured shadows.
 
-## 7. Core components
+## 6. Components
+
+### App shell
+
+- `.site-head` sticky on desktop, static below 760px.
+- Brand: 30px green mark, product name, `GSI` divider.
+- Navigation: Beranda, Aktivitas, Tiket IT. Active item uses a soft green pill.
+- Account: avatar, name, role (`Tim IT` or `Karyawan`), logout.
+- Footer: brand, three links, site note.
+
+### Page header
+
+`PageHeader.svelte` renders breadcrumb, title, optional status slot, lede, and action slot. All top-level pages use it so the title band is identical.
 
 ### Buttons
 
-- `.btn` — base, 42px minimum height, 4px radius, 14px/600.
-- `.btn-primary` — forest fill, white text; one primary action per view.
-- `.btn-secondary` — white fill, border; secondary action.
-- `.btn-ghost` — outline on dark/hero surfaces.
-- `.btn-sm` — 34px for inline actions.
+- `.btn` 42px, 6px radius, 13.5px/600.
+- `.btn-primary` green fill; one per view.
+- `.btn-secondary` white with border.
+- `.btn-danger-ghost` for destructive actions such as “Tolak”.
+- `.btn-sm` 34px for inline and header actions.
+- Disabled state keeps legible text and a not-allowed cursor.
 
-Rules: descriptive labels, no icon-only buttons unless an accessible name is provided, visible focus ring, disabled state must remain legible.
+### Fields
 
-### Inputs and fields
-
-- `.input`, `textarea.input`, `select.input` — 44px minimum height, 4px radius.
-- `.field-label`, `.field-hint`, `.field-error` — label, helper, and error patterns.
-- `.field-row` — shared vertical field block used by `FieldRow.svelte`.
-- Errors use text + semantic color; never color alone.
-
-### Surfaces
-
-- `.form-sheet` — main form surface with a 3px green top rule.
-- `.aside-card` — supporting context; `.aside-card-soft` for green-tinted guidance.
-- `.detail-card` — detail-page section card.
-- `.activity-panel`, `.officer-panel` — home dashboard panels.
-- `.home-quick` — dark green quick-action panel; only one per page.
-
-### Page headers
-
-- `.page-head` — light editorial header for forms and activity pages.
-- `.detail-head` — dark forest entity header for a single document; status and actions sit in this band.
-- `.eyebrow`, `.crumbs`, `.page-head-lede`, `.detail-subtitle` — hierarchy helpers.
+- Labels always sit above the control, at 12.5px/500.
+- `.input` 42px; textarea min 96px; `.input-compact` 34px inside tables.
+- Focus: green border plus a 3px soft ring.
+- Read-only fields use `--ui-surface-muted`.
+- Errors are text plus a red border (`.has-error`); never colour alone.
+- Required fields show a visible `*`.
 
 ### Status
 
-`StatusBadge.svelte` renders text plus a dot/pill. Status labels are always written out; color is reinforcement only. Approved/success uses green, submitted/info blue, draft/pending amber, rejected/danger red.
+`StatusBadge.svelte` renders a dot plus text. Tones: info (submitted), warning (draft/pending), success (approved/done), danger (rejected), neutral (closed).
 
-### Home service cards
+### Activity list
 
-`ServiceCard.svelte` renders `.hm-service` on `/ui/home`:
+- Header row 11.5px uppercase, 600 weight.
+- Rows are full-width buttons with a 1px divider, hover surface, and arrow.
+- Columns: Dokumen, Jenis, Tanggal, Status.
+- Below 760px, headers hide and each row becomes a compact card with the status at the top right.
 
-- 44px icon tile, 16px title, one-line description, optional lock icon.
-- The whole card is a button; keyboard and pointer behave the same.
-- Locked cards show only a lock icon with a hidden accessible label (`Perlu login` or `Data karyawan belum terhubung`).
-- No kicker, footer note, or second CTA inside the card.
+### Service cards
 
-### Data tables
+- 2 columns above 760px, 1 column below.
+- 38px icon tile, 14.5px title, 12.5px description.
+- Locked cards show a neutral “Masuk” or “Belum terhubung” badge. The whole card remains the access point.
 
-- `.line-table-wrap` owns horizontal scrolling; `.line-table` has a minimum width for numeric comparison.
-- Keep table headers short and uppercased at 10.5–11px.
-- On phones, horizontal scroll is intentional and contained inside the card. Never let the table expand the page viewport.
-- Primary cell text is strong; supporting text is small and muted.
+### Forms
+
+- `.form-sheet` white surface, 8px radius, section blocks separated by hairlines.
+- `FormShell.svelte` handles the page header, required note, submit actions, and error summary.
+- The error summary sits above the actions and receives focus after a failed submit.
+- The aside contains supporting cards only; it is not wrapped in another card.
+- Draft and submit are distinct: “Simpan draf” never submits.
+
+### Detail
+
+- Header uses `PageHeader`, with the status badge next to the document number.
+- Info grids use a two-column definition layout, one column below 760px.
+- Tables keep numeric columns right-aligned with tabular numerals.
+- Below 760px, line tables become stacked cards with labels; no horizontal scrolling for editable rows.
+- Officer actions sit in the aside; destructive actions use the danger-ghost variant.
 
 ### Modal
 
-- `.modal-card` uses 8px radius, `--ds-shadow-md`, and a green top rule.
-- Dialog must have `role="dialog"`, `aria-modal="true"`, a labelled title, focus entry, Escape close, and focus return.
-- Backdrop color is a translucent forest, not pure black.
+- 520px max width, 10px radius, one shadow, dimmed backdrop.
+- `role="dialog"`, `aria-modal`, labelled title, Escape close, focus trap, and focus return.
+- On phones, the modal becomes a bottom sheet.
 
-### Signature and lookup
+### Signature, lookup, spinner
 
-- `SignaturePad.svelte` keeps the existing pointer/touch drawing behaviour and exported data.
-- `SearchSelect.svelte` keeps the accessible combobox pattern: label, input, listbox, keyboard navigation, clear action, empty state.
-- Do not replace these with native-free text fields.
+- `SignaturePad.svelte` keeps pointer/touch drawing; ink uses the primary text colour.
+- `SearchSelect.svelte` is an accessible combobox with label, listbox, keyboard navigation, clear action, and a vector search icon.
+- `Spinner.svelte` uses a single tokenised animation and respects reduced motion.
 
-### Icons
+## 7. Content and tone
 
-- Use `Icon.svelte` (inline SVG, `currentColor`, optional `<title>`).
-- No emoji, Unicode arrows, or font glyphs as functional icons.
-- Decorative icons use `aria-hidden="true"`.
+- Use short, direct Indonesian. Sentence case for sentences and status labels.
+- Prefer verbs for actions: “Kirim permintaan”, “Simpan draf”, “Unduh PDF”.
+- Use consistent terms: Permintaan, Laporan, Serah Terima, Pengembalian, Draf, Tim IT.
+- Avoid jargon: no “Fulfill material”, “Handover”, “Consumable”, “Asset tag”, or “Odoo” in user-facing copy.
+- Empty states explain what will appear and offer one action.
+- Error messages say what failed and what to do next. Do not show the same error twice.
+- Never change stored values, status codes, or business meaning when polishing copy.
 
-## 8. Reusable Svelte components
+## 8. Accessibility contract
 
-| Component | Responsibility |
+- Target WCAG 2.2 AA.
+- Every interactive element has a visible `:focus-visible` ring.
+- Controls are at least 34px; primary controls are 42px.
+- Icons are decorative unless they carry meaning; icon-only controls need an accessible name.
+- Filters use `aria-pressed`; the account and navigation expose the current page.
+- The sticky header is offset with `scroll-padding-top` so focused content is not obscured.
+- Modals trap focus, close on Escape, and return focus.
+- Motion is limited to 150ms colour/border changes. Reduced motion is respected.
+
+## 9. Responsive rules
+
+| Breakpoint | Behaviour |
 | --- | --- |
-| `Icon.svelte` | Shared 24px-grid inline SVG icon set |
-| `ServiceCard.svelte` | Employee service entry point |
-| `FormShell.svelte` | Page header + form layout + aside |
-| `FieldRow.svelte` | Label, required mark, hint, error wrapper |
-| `SearchSelect.svelte` | Accessible async lookup combobox |
-| `SignaturePad.svelte` | Pointer/touch signature capture |
-| `StatusBadge.svelte` | Semantic state pill |
-| `Spinner.svelte` | Loading indicator |
+| `980px` | Form and detail layouts stack; asides become auto-fit grids |
+| `860px` | Activity columns tighten |
+| `760px` | Header becomes static and two-row; page title drops to 24px; action buttons share the width; tables become cards; line tables stack |
+| `480px` | 16px gutters; modal becomes a bottom sheet; compact account |
+| `360px` | Brand word and account name hide |
 
-Use these before creating a new one-off component. Page files should compose components and domain logic; shared visual patterns belong in the design system.
+Test at 375, 390, 768, 1024, 1280, and 1440. The page must never scroll horizontally.
 
-## 9. Content and tone
+## 10. Implementation
 
-- Use short, direct Indonesian: “Permintaan Aset”, “Kirim permintaan”, “Lihat semua”.
-- Prefer verbs for actions and nouns for destinations.
-- Explain consequences: draft vs submitted, who approves, what happens to stock.
-- Avoid vague labels such as “Proses”, “Submit”, “OK”.
-- Keep the public ticket wording separate from internal workflow wording.
+- Styles are loaded once in `src/routes/+layout.svelte`:
+  1. `src/app.css` — Tailwind, font, tokens, reset, frame, shell.
+  2. `src/lib/styles/components.css` — shared components.
+  3. `src/lib/styles/pages.css` — page composition and responsive rules.
+- Do not add page-specific override layers. Add a token or a component rule in the shared files.
+- Reusable components live in `src/lib/components/`:
+  `PageHeader`, `ServiceCard`, `StatusBadge`, `FieldRow`, `FormShell`, `SearchSelect`, `SignaturePad`, `Spinner`, `Icon`.
+- Keep API contracts, permissions, routing, document states, signatures, and stock behaviour untouched when editing presentation.
+- `/ui/ticket` is a separate app with its own stylesheet.
 
-## 10. Accessibility contract
-
-- Target WCAG 2.2 AA for text and UI contrast.
-- Every interactive element has a visible `:focus-visible` ring using `--ds-ring`.
-- Pointer targets are at least 42–44px; compact inline controls are at least 34px.
-- Inputs always have a programmatic label. Required fields show a visible `*` and are validated in text.
-- Dialogs trap/return focus, close on Escape, and have a labelled title.
-- Tables are scrollable containers; page-level horizontal overflow is a bug.
-- Motion is limited to 180ms colour/border/transform transitions. `prefers-reduced-motion` disables non-essential motion.
-- Do not communicate state through colour alone.
-- Do not remove focus outlines without an equally visible replacement.
-
-## 11. Responsive rules
-
-- Test at `375`, `390`, `768`, `1024`, `1280`, and `1440`.
-- The page must never scroll horizontally. Inner scrollers (tabs, line tables) may scroll horizontally.
-- Navigation wraps to a second row and scrolls horizontally on narrow screens.
-- Forms stack, with the submit action remaining reachable without horizontal scrolling.
-- Detail headers keep the entity name, status, and download actions visible; buttons may wrap.
-- Home cards stack, and the officer section appears before activity on narrow screens.
-
-## 12. Implementation notes
-
-- Tokens and new primitives: `src/design-system.css`.
-- Import order in `src/routes/+layout.svelte`: `app.css` → `portal.css` → `design-system.css` → `portal-theme.css` → `portal-app.css`. The refreshed theme is intentionally last so tokens and component overrides are authoritative.
-- `portal.css` retains page-specific legacy selectors that the design system has not replaced yet. New work must use design-system tokens/classes; do not copy legacy hard-coded values.
-- Login uses `src/lib/login.css`; the shared `portal-theme.css` and `portal-app.css` supply its tokens and global base. Home and signed-in pages are light, utility-first surfaces and no longer use the dark brand treatment.
-- Keep `/ui/ticket` untouched. It has its own public visual language and routing.
-- Do not change API contracts, Odoo ACLs, document states, signatures, PDF/Excel generation, or stock behaviour while editing presentation.
-
-## 13. Do / Don't
+## 11. Do / Don't
 
 **Do**
 
-- Use one primary action per section.
+- Use one primary action per view.
 - Use borders and whitespace before shadows.
-- Use semantic tokens and the shared components.
-- Keep the green identity but let typography lead.
-- Test keyboard paths and mobile widths before shipping.
+- Reuse the shared components and tokens.
+- Keep the green identity, but let typography and alignment lead.
+- Test keyboard paths and all breakpoints before shipping.
 
 **Don't**
 
-- Add gradients, glass panels, or neon accents.
-- Stack multiple cards inside cards.
-- Use emoji or Unicode arrows as icons.
+- Add gradients, glass panels, neon accents, or emoji icons.
+- Stack cards inside cards.
+- Add a sixth font size or a raw hex value.
 - Turn every metric into a dashboard tile.
-- Introduce a second accent colour for decoration.
 - Change backend behaviour to make a visual idea work.
-
-## 14. Portal refresh
-
-Scope: all `/ui/home` routes (`home`, `login`, forms, requests, detail) and the public `/ui/ticket` app. The refreshed language now replaces the v1 look across these surfaces.
-
-- **Type:** Inter 400–700, self-hosted (`src/lib/fonts/inter-latin-var.woff2`). Fallback `Segoe UI, system-ui`.
-- **Palette:** canvas `#f7f9fc`, surface `#ffffff`, surface muted `#f1f5f9`, ink `#111827`, secondary `#475569`, muted `#64748b`, border `#e2e8f0`, primary `#3f7a1c`, primary soft `#eef7e6`.
-- **Shape:** 10px cards, 8px controls, 1px borders. No gradients, no decorative shadows, no stacked cards.
-- **Home structure:** one short intro with two actions, four service cards, activity list for signed-in users, and officer menu only for IT officers. No marketing hero, quick-action duplicate, or long explanatory paragraphs.
-- **Login structure:** one centered card on the light canvas, short labels, password visibility toggle, and a single return link.
-- **Forms, requests, detail:** existing markup is retained and re-skinned through shared tokens and `src/lib/portal-app.css`. Page headers are light, form sheets and detail cards are white bordered surfaces, and mobile tabs wrap instead of hiding content.
-- **Ticket app:** `frontend/helpdesk/src/app-theme.css` applies the same tokens, header, cards, statuses, and ticket timeline. The public home is a short intro plus a lookup card and three steps.
-- **Files:** `src/lib/portal-theme.css` (tokens, font), `src/lib/portal-app.css` (shared signed-in shell), `src/lib/home.css` (home page), `src/lib/login.css` (login), and `frontend/helpdesk/src/app-theme.css` (ticket app).

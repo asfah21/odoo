@@ -99,7 +99,7 @@
 </script>
 
 <svelte:head>
-    <title>Permintaan Aset — IT Self Service</title>
+    <title>Permintaan Aset · IT Self Service</title>
 </svelte:head>
 
 {#if loading}
@@ -109,7 +109,7 @@
         <p class="eyebrow">Formulir karyawan</p>
         <h1>Data karyawan belum terhubung</h1>
         <p class="empty-lede">
-            Akun Odoo Anda belum memiliki data karyawan. Hubungi tim IT agar akun
+            Akun Anda belum terhubung ke data karyawan. Hubungi tim IT agar akun
             dihubungkan sebelum mengirim permintaan.
         </p>
         <a class="btn btn-secondary" href="{base}/">Kembali ke beranda</a>
@@ -123,12 +123,11 @@
     </section>
 {:else}
     <FormShell
-        eyebrow="Formulir karyawan"
         title={recordId ? 'Ubah Permintaan Aset' : 'Permintaan Aset'}
         lede="Ajukan perangkat IT yang Anda butuhkan. Permintaan akan diperiksa oleh atasan dan tim IT."
         submitLabel={recordId ? 'Simpan dan kirim' : 'Kirim permintaan'}
-        draftLabel="Simpan draft"
-        note="Draft bisa dilanjutkan nanti. Setelah dikirim, permintaan tidak dapat diubah dari portal."
+        draftLabel="Simpan draf"
+        note="Draf bisa dilanjutkan nanti. Setelah dikirim, permintaan tidak dapat diubah dari portal."
         {submitting}
         {error}
         onSubmit={() => save(true)}
@@ -137,7 +136,7 @@
         <div class="form-block">
             <div class="form-block-head">
                 <h2>Pemohon</h2>
-                <p>Diambil otomatis dari akun Odoo yang sedang aktif.</p>
+                <p>Diambil otomatis dari akun yang sedang aktif.</p>
             </div>
             <div class="field-grid">
                 <FieldRow label="Nama pemohon" forId="requester">
@@ -188,13 +187,13 @@
                 </FieldRow>
             </div>
             <FieldRow
-                label="Alasan / kebutuhan"
+                label="Alasan kebutuhan"
                 forId="reason"
                 hint="Jelaskan singkat untuk pekerjaan apa perangkat ini dibutuhkan."
             >
                 <textarea
                     id="reason"
-                    class="input textarea"
+                    class="input"
                     rows="5"
                     maxlength="5000"
                     placeholder="Contoh: Laptop lama sudah tidak dapat menjalankan aplikasi desain…"
@@ -228,7 +227,7 @@
                 </ol>
             </div>
             <div class="aside-card aside-card-soft">
-                <p class="aside-label">Tanggal dibuat</p>
+                <p class="aside-label">Tanggal permintaan</p>
                 <p class="aside-value">{formatDate(requestDate)}</p>
                 <p class="aside-hint">Nomor dokumen dibuat otomatis saat disimpan.</p>
             </div>

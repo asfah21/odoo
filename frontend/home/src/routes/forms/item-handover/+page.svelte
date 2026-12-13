@@ -195,7 +195,7 @@
                     (line.item_type === 'consumable' && !line.consumable_id),
             )
         ) {
-            error = 'Lengkapi aset atau consumable pada setiap baris.';
+            error = 'Lengkapi aset atau bahan habis pakai pada setiap baris.';
             return;
         }
         if (
@@ -205,7 +205,7 @@
                     (!line.quantity || line.quantity <= 0),
             )
         ) {
-            error = 'Jumlah consumable harus lebih besar dari nol.';
+            error = 'Jumlah bahan habis pakai harus lebih besar dari nol.';
             return;
         }
 
@@ -235,17 +235,17 @@
 </script>
 
 <svelte:head>
-    <title>Serah Terima Item — IT Self Service</title>
+    <title>Serah Terima Item · IT Self Service</title>
 </svelte:head>
 
 {#if loading}
     <section class="frame form-loading"><Spinner label="Menyiapkan formulir…" /></section>
 {:else if notOfficer}
     <section class="frame empty-page">
-        <p class="eyebrow">Khusus IT Officer</p>
+        <p class="eyebrow">Khusus tim IT</p>
         <h1>Akses terbatas</h1>
         <p class="empty-lede">
-            Formulir Serah Terima Item hanya dapat digunakan oleh IT Officer.
+            Formulir Serah Terima Item hanya dapat digunakan oleh tim IT.
         </p>
         <a class="btn btn-secondary" href="{base}/">Kembali ke beranda</a>
     </section>
@@ -258,11 +258,10 @@
     </section>
 {:else}
     <FormShell
-        eyebrow="Dokumen IT Officer"
         title={recordId ? 'Ubah Serah Terima Item' : 'Serah Terima Item'}
-        lede="Catat serah terima beberapa aset atau consumable dalam satu dokumen, lalu tanda tangani di halaman detail."
-        submitLabel={recordId ? 'Simpan perubahan' : 'Simpan & buka detail'}
-        note="Dokumen disimpan sebagai draft. Assignment dan stok baru diproses setelah tanda tangan dikonfirmasi."
+        lede="Catat serah terima beberapa aset atau bahan habis pakai dalam satu dokumen, lalu tanda tangani di halaman detail."
+        submitLabel={recordId ? 'Simpan perubahan' : 'Simpan dan buka detail'}
+        note="Dokumen disimpan sebagai draf. Penetapan aset dan stok baru diproses setelah tanda tangan dikonfirmasi."
         {submitting}
         {error}
         onSubmit={save}
@@ -320,7 +319,7 @@
             <div class="form-block-head form-block-head-inline">
                 <div>
                     <h2>Daftar item</h2>
-                    <p>Tambahkan aset atau consumable yang diserahterimakan.</p>
+                    <p>Tambahkan aset atau bahan habis pakai yang diserahterimakan.</p>
                 </div>
                 <button
                     type="button"
@@ -381,11 +380,11 @@
                                     />
                                 </FieldRow>
                             {:else}
-                                <FieldRow label="Consumable" forId={`item-consumable-${line.key}`} required>
+                                <FieldRow label="Bahan habis pakai" forId={`item-consumable-${line.key}`} required>
                                     <SearchSelect
                                         id={`item-consumable-${line.key}`}
                                         endpoint="/lookups/consumables"
-                                        placeholder="Cari consumable…"
+                                        placeholder="Cari bahan habis pakai…"
                                         selected={line.consumable}
                                         onSelect={(option) => {
                                             line.consumable = option;
@@ -430,9 +429,9 @@
             <div class="aside-card">
                 <p class="eyebrow">Alur dokumen</p>
                 <ol class="flow-list">
-                    <li><span>1</span><div><strong>Simpan draft</strong><small>Lengkapi penerima dan item.</small></div></li>
+                    <li><span>1</span><div><strong>Simpan draf</strong><small>Lengkapi penerima dan item.</small></div></li>
                     <li><span>2</span><div><strong>Tanda tangan</strong><small>Penerima menandatangani di halaman detail.</small></div></li>
-                    <li><span>3</span><div><strong>Proses</strong><small>Assignment aset dan stok consumable dijalankan.</small></div></li>
+                    <li><span>3</span><div><strong>Proses</strong><small>Penetapan aset dan stok bahan habis pakai dijalankan.</small></div></li>
                 </ol>
             </div>
             <div class="aside-card aside-card-soft">

@@ -93,7 +93,7 @@
             if (Number.isInteger(rawId) && rawId > 0) {
                 const detail = await getRequest('handover', rawId);
                 if (detail.type !== 'handover') {
-                    loadError = 'Dokumen ini bukan Handover Aset.';
+                    loadError = 'Dokumen ini bukan Serah Terima Aset.';
                 } else if (!detail.can_edit) {
                     loadError = 'Dokumen ini sudah ditandatangani dan tidak dapat diubah.';
                 } else {
@@ -149,7 +149,7 @@
             return;
         }
         if (!handoverDate) {
-            error = 'Tanggal handover wajib diisi.';
+            error = 'Tanggal serah terima wajib diisi.';
             return;
         }
         const cleaned = accessories
@@ -195,7 +195,7 @@
                 redirectToLogin(`${base}/forms/handover`);
                 return;
             }
-            error = err instanceof Error ? err.message : 'Handover gagal disimpan.';
+            error = err instanceof Error ? err.message : 'Serah terima gagal disimpan.';
         } finally {
             submitting = false;
         }
@@ -203,34 +203,33 @@
 </script>
 
 <svelte:head>
-    <title>Handover Aset — IT Self Service</title>
+    <title>Serah Terima Aset · IT Self Service</title>
 </svelte:head>
 
 {#if loading}
     <section class="frame form-loading"><Spinner label="Menyiapkan formulir…" /></section>
 {:else if notOfficer}
     <section class="frame empty-page">
-        <p class="eyebrow">Khusus IT Officer</p>
+        <p class="eyebrow">Khusus tim IT</p>
         <h1>Akses terbatas</h1>
         <p class="empty-lede">
-            Formulir Handover Aset hanya dapat digunakan oleh IT Officer.
+            Formulir Serah Terima Aset hanya dapat digunakan oleh tim IT.
         </p>
         <a class="btn btn-secondary" href="{base}/">Kembali ke beranda</a>
     </section>
 {:else if loadError}
     <section class="frame empty-page">
-        <p class="eyebrow">Handover aset</p>
+        <p class="eyebrow">Serah terima aset</p>
         <h1>Formulir tidak dapat dibuka</h1>
         <p class="empty-lede">{loadError}</p>
         <a class="btn btn-secondary" href="{base}/requests?scope=all">Lihat antrean</a>
     </section>
 {:else}
     <FormShell
-        eyebrow="Dokumen IT Officer"
-        title={recordId ? 'Ubah Handover Aset' : 'Handover Aset'}
-        lede="Catat serah terima aset, aksesori, dan penerima. Tanda tangan dilakukan dari halaman detail setelah draft disimpan."
-        submitLabel={recordId ? 'Simpan perubahan' : 'Simpan & buka detail'}
-        note="Dokumen disimpan sebagai draft. Stok dan assignment baru diproses setelah tanda tangan dikonfirmasi."
+        title={recordId ? 'Ubah Serah Terima Aset' : 'Serah Terima Aset'}
+        lede="Catat serah terima aset, aksesori, dan penerima. Tanda tangan dilakukan dari halaman detail setelah draf disimpan."
+        submitLabel={recordId ? 'Simpan perubahan' : 'Simpan dan buka detail'}
+        note="Dokumen disimpan sebagai draf. Stok dan penetapan aset baru diproses setelah tanda tangan dikonfirmasi."
         {submitting}
         {error}
         onSubmit={save}
@@ -270,7 +269,7 @@
                 <p>Pilih satu aset yang diserahterimakan.</p>
             </div>
             <div class="field-grid">
-                <FieldRow label="Tanggal handover" forId="handover-date" required>
+                <FieldRow label="Tanggal serah terima" forId="handover-date" required>
                     <input
                         id="handover-date"
                         class="input"
@@ -284,7 +283,7 @@
                         id="handover-asset"
                         endpoint="/lookups/assets"
                         extra={{ scope: 'all' }}
-                        placeholder="Cari nama aset atau asset tag…"
+                        placeholder="Cari nama aset atau kode aset…"
                         selected={asset}
                         onSelect={(option) => (asset = option)}
                         required
@@ -294,7 +293,7 @@
             <FieldRow label="Catatan" forId="handover-notes">
                 <textarea
                     id="handover-notes"
-                    class="input textarea"
+                    class="input"
                     rows="3"
                     maxlength="5000"
                     bind:value={notes}
@@ -389,7 +388,7 @@
             <div class="aside-card">
                 <p class="eyebrow">Alur dokumen</p>
                 <ol class="flow-list">
-                    <li><span>1</span><div><strong>Simpan draft</strong><small>Lengkapi aset dan pihak terkait.</small></div></li>
+                    <li><span>1</span><div><strong>Simpan draf</strong><small>Lengkapi aset dan pihak terkait.</small></div></li>
                     <li><span>2</span><div><strong>Tanda tangan</strong><small>Penerima menandatangani di halaman detail.</small></div></li>
                     <li><span>3</span><div><strong>Aset aktif</strong><small>Assignment dan stok diproses saat konfirmasi.</small></div></li>
                 </ol>

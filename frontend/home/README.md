@@ -4,10 +4,15 @@ SvelteKit app untuk portal `/ui/home`.
 
 ## Design system
 
-Token warna, tipografi, spacing, komponen, breakpoint, dan aturan aksesibilitas
-ada di [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md). Implementasi token dan primitive
-utama ada di `src/design-system.css`; komponen reusable berada di
-`src/lib/components/`.
+Token, tipografi, spacing, komponen, breakpoint, dan aturan aksesibilitas
+ada di [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md). Implementasi terdiri dari tiga
+lapisan tanpa override:
+
+- `src/app.css` — Tailwind, font Inter, token, reset, dan frame.
+- `src/lib/styles/components.css` — komponen bersama.
+- `src/lib/styles/pages.css` — komposisi halaman dan responsive.
+
+Komponen reusable berada di `src/lib/components/`.
 
 ## Development
 

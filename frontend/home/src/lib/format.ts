@@ -48,13 +48,13 @@ export function stateLabel(
     options: { type?: string; isOfficer?: boolean } = {},
 ): string {
     if (options.type === 'damage-report' && state === 'draft' && !options.isOfficer) {
-        return 'Menunggu Konfirmasi IT';
+        return 'Menunggu konfirmasi IT';
     }
     const labels: Record<string, string> = {
-        draft: 'Draft',
+        draft: 'Draf',
         submitted: 'Terkirim',
         approved: 'Disetujui',
-        partially_fulfilled: 'Terpenuhi Sebagian',
+        partially_fulfilled: 'Terpenuhi sebagian',
         fulfilled: 'Selesai',
         signed: 'Ditandatangani',
         confirmed: 'Dikonfirmasi',

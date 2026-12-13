@@ -63,7 +63,7 @@ export async function loadSession(force = false): Promise<SessionState> {
                 error:
                     error instanceof Error
                         ? error.message
-                        : 'Sesi Odoo tidak dapat dimuat.',
+                        : 'Sesi tidak dapat dimuat.',
             };
             session.set(state);
             return state;

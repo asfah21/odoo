@@ -1,9 +1,9 @@
 <script lang="ts">
-    import '$lib/home.css';
     import { onMount } from 'svelte';
     import { base } from '$app/paths';
     import { goto } from '$app/navigation';
     import Icon from '$lib/components/Icon.svelte';
+    import PageHeader from '$lib/components/PageHeader.svelte';
     import ServiceCard from '$lib/components/ServiceCard.svelte';
     import StatusBadge from '$lib/components/StatusBadge.svelte';
     import Spinner from '$lib/components/Spinner.svelte';
@@ -23,50 +23,52 @@
     let activityError = '';
     let activity: RequestListItem[] = [];
 
+    $: loginHref = `${base}/login?redirect=${encodeURIComponent(`${base}/`)}`;
+
     const employeeForms = [
         {
             type: 'asset-request',
             title: 'Permintaan Aset',
             icon: 'laptop',
-            description: 'Laptop, monitor, printer.',
+            description: 'Laptop, monitor, dan printer',
         },
         {
             type: 'account-request',
             title: 'Permintaan Akun',
             icon: 'key',
-            description: 'Email, Google Workspace, Accurate.',
+            description: 'Email, Google Workspace, Accurate',
         },
         {
             type: 'material-request',
             title: 'Permintaan Material',
             icon: 'package',
-            description: 'Kebutuhan material IT.',
+            description: 'Kabel, adaptor, dan bahan habis pakai',
         },
         {
             type: 'damage-report',
             title: 'Laporan Kerusakan',
             icon: 'alert',
-            description: 'Laporkan aset bermasalah.',
+            description: 'Laporkan aset yang bermasalah',
         },
     ] as const;
 
     const officerForms = [
         {
             type: 'handover',
-            title: 'Handover Aset',
-            description: 'Serah terima aset.',
+            title: 'Serah Terima Aset',
+            description: 'Satu aset beserta aksesorinya',
             icon: 'handover',
         },
         {
             type: 'item-handover',
             title: 'Serah Terima Item',
-            description: 'Serah terima item.',
+            description: 'Beberapa item dalam satu dokumen',
             icon: 'package',
         },
         {
             type: 'asset-return',
             title: 'Pengembalian Aset',
-            description: 'Pengembalian aset.',
+            description: 'Kembalikan aset dan perbarui kondisinya',
             icon: 'return',
         },
     ] as const;
@@ -75,9 +77,8 @@
         const state = await loadSession();
         try {
             config = await getConfig();
-        } catch (error) {
-            configError =
-                error instanceof Error ? error.message : 'Konfigurasi portal gagal dimuat.';
+        } catch {
+            configError = 'Layanan tidak dapat dimuat. Periksa koneksi Anda, lalu coba lagi.';
         }
         if (state.authenticated) {
             await loadActivity();
@@ -95,8 +96,7 @@
                 redirectToLogin(`${base}/requests`);
                 return;
             }
-            activityError =
-                error instanceof Error ? error.message : 'Aktivitas belum dapat dimuat.';
+            activityError = 'Aktivitas tidak dapat dimuat. Coba lagi.';
         } finally {
             activityLoading = false;
         }
@@ -141,28 +141,42 @@
 </script>
 
 <svelte:head>
-    <title>{config?.app_name || 'Layanan IT'}</title>
+    <title>{config?.app_name || 'IT Self Service'}</title>
 </svelte:head>
 
-<div class="home-page">
-    <section class="frame home-intro">
-        <h1>Layanan IT</h1>
-        <p class="home-lede">Ajukan aset, akun, material, atau laporkan kerusakan.</p>
-        <div class="home-actions">
-            <a class="hm-btn hm-btn-primary" href="/ui/ticket/new">
-                <Icon name="plus" size={17} />
-                Buat tiket
-            </a>
-            <a class="hm-btn hm-btn-secondary" href="/ui/ticket/track">
-                <Icon name="search" size={17} />
+<div>
+    <PageHeader
+        title="Layanan IT"
+        lede="Ajukan aset, akun, material, atau laporkan kerusakan. Semua permintaan dan statusnya ada di sini."
+    >
+        <svelte:fragment slot="actions">
+            <a class="btn btn-secondary" href="/ui/ticket/track">
+                <Icon name="search" size={16} />
                 Lacak tiket
             </a>
-        </div>
-    </section>
+            <a class="btn btn-primary" href="/ui/ticket/new">
+                <Icon name="plus" size={16} />
+                Buat tiket IT
+            </a>
+        </svelte:fragment>
+    </PageHeader>
 
-    <section class="frame home-section" aria-label="Layanan">
-        {#if configError}
-            <div class="home-alert" role="status">{configError}</div>
+    <section class="frame home-section" id="layanan" aria-labelledby="layanan-title">
+        <div class="section-head">
+            <div>
+                <h2 id="layanan-title">Formulir layanan</h2>
+                <p>Pilih jenis permintaan untuk memulai.</p>
+            </div>
+            {#if !$session.loading && !$session.authenticated}
+                <a class="text-link" href={loginHref}>
+                    Masuk untuk mengakses
+                    <Icon name="arrow-right" size={14} />
+                </a>
+            {/if}
+        </div>
+
+        {#if configError && !$session.error}
+            <div class="alert alert-warn" role="status">{configError}</div>
         {/if}
 
         <div class="home-services">
@@ -173,9 +187,7 @@
                     icon={form.icon}
                     locked={!$session.loading &&
                         (!$session.authenticated || !$session.employee)}
-                    lockLabel={!$session.authenticated
-                        ? 'Perlu login'
-                        : 'Data karyawan belum terhubung'}
+                    lockLabel={!$session.authenticated ? 'Masuk' : 'Belum terhubung'}
                     onOpen={() => openForm(form.type)}
                 />
             {/each}
@@ -184,29 +196,33 @@
 
     {#if $session.authenticated}
         <section class="frame home-section" aria-labelledby="activity-title">
-            <div class="home-section-head">
-                <h2 id="activity-title">Aktivitas</h2>
-                <a class="home-text-link" href="{base}/requests">Lihat semua</a>
+            <div class="section-head section-head-inline">
+                <h2 id="activity-title">Aktivitas terbaru</h2>
+                <a class="text-link" href="{base}/requests">
+                    Lihat semua
+                    <Icon name="arrow-right" size={14} />
+                </a>
             </div>
 
             {#if activityLoading}
-                <div class="home-loading"><Spinner label="Memuat aktivitas…" /></div>
+                <div class="panel-loading"><Spinner label="Memuat aktivitas…" /></div>
             {:else if activityError}
-                <div class="home-alert" role="status">{activityError}</div>
+                <div class="alert alert-error" role="alert">{activityError}</div>
             {:else if activity.length === 0}
-                <div class="home-empty">
-                    <p>Belum ada dokumen.</p>
+                <div class="panel-empty">
+                    <h3 class="empty-title">Belum ada aktivitas</h3>
+                    <p>Permintaan yang Anda buat akan muncul di sini.</p>
                     <button
                         type="button"
-                        class="hm-btn hm-btn-secondary"
+                        class="btn btn-secondary btn-sm"
                         on:click={() => openForm('asset-request')}
                     >
                         Buat permintaan
                     </button>
                 </div>
             {:else}
-                <div class="home-activity-list">
-                    <div class="home-activity-head" aria-hidden="true">
+                <div class="activity-table">
+                    <div class="activity-table-head" aria-hidden="true">
                         <span>Dokumen</span>
                         <span>Jenis</span>
                         <span>Tanggal</span>
@@ -216,23 +232,23 @@
                     {#each activity as item}
                         <button
                             type="button"
-                            class="home-activity-row"
+                            class="activity-table-row"
                             on:click={() => openRequest(item)}
                         >
-                            <span class="home-activity-doc">
-                                <span class="home-activity-name">{item.name}</span>
+                            <span class="activity-doc">
+                                <span class="activity-doc-name">{item.name}</span>
                                 {#if item.summary}
-                                    <span class="home-activity-summary">{item.summary}</span>
+                                    <span class="activity-doc-summary">{item.summary}</span>
                                 {/if}
                             </span>
-                            <span class="home-activity-meta">
-                                <span class="home-activity-type">{item.type_label}</span>
-                                <span class="home-activity-date">{formatDate(item.date)}</span>
+                            <span class="activity-meta">
+                                <span class="activity-type">{item.type_label}</span>
+                                <span class="activity-date">{formatDate(item.date)}</span>
                             </span>
-                            <span class="home-activity-status">
+                            <span class="activity-status">
                                 <StatusBadge code={rowTone(item)} label={rowLabel(item)} />
                             </span>
-                            <span class="home-activity-arrow" aria-hidden="true">
+                            <span class="activity-arrow" aria-hidden="true">
                                 <Icon name="arrow-right" size={16} />
                             </span>
                         </button>
@@ -244,8 +260,15 @@
 
     {#if $session.is_officer}
         <section class="frame home-section" aria-labelledby="officer-title">
-            <div class="home-section-head">
-                <h2 id="officer-title">Menu IT</h2>
+            <div class="section-head">
+                <div>
+                    <h2 id="officer-title">Alat IT</h2>
+                    <p>Buat dokumen serah terima dan pengembalian aset.</p>
+                </div>
+                <a class="text-link" href="{base}/requests?scope=all">
+                    Buka antrean
+                    <Icon name="arrow-right" size={14} />
+                </a>
             </div>
 
             <div class="home-officer">
@@ -256,22 +279,18 @@
                         on:click={() => openOfficerForm(form.type)}
                     >
                         <span class="hm-officer-icon" aria-hidden="true">
-                            <Icon name={form.icon} size={17} />
+                            <Icon name={form.icon} size={16} />
                         </span>
                         <span class="hm-officer-text">
                             <strong>{form.title}</strong>
                             <small>{form.description}</small>
                         </span>
                         <span class="hm-officer-arrow" aria-hidden="true">
-                            <Icon name="arrow-up-right" size={16} />
+                            <Icon name="arrow-up-right" size={15} />
                         </span>
                     </button>
                 {/each}
             </div>
-
-            <a class="home-text-link home-officer-link" href="{base}/requests?scope=all">
-                Buka antrean
-            </a>
         </section>
     {/if}
 </div>

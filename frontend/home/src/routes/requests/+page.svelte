@@ -3,6 +3,7 @@
     import { base } from '$app/paths';
     import { goto } from '$app/navigation';
     import Icon from '$lib/components/Icon.svelte';
+    import PageHeader from '$lib/components/PageHeader.svelte';
     import StatusBadge from '$lib/components/StatusBadge.svelte';
     import Spinner from '$lib/components/Spinner.svelte';
     import {
@@ -26,15 +27,16 @@
     ];
 
     const officerTabs: { value: Tab; label: string }[] = [
-        { value: 'handover', label: 'Handover' },
-        { value: 'item-handover', label: 'Item' },
-        { value: 'asset-return', label: 'Return' },
+        { value: 'handover', label: 'Serah terima' },
+        { value: 'item-handover', label: 'Serah terima item' },
+        { value: 'asset-return', label: 'Pengembalian' },
     ];
 
     let loading = true;
     let error = '';
     let items: RequestListItem[] = [];
     let counts: Partial<Record<RequestType, number>> = {};
+    let totalCount = 0;
     let filter: Tab = 'all';
     let scope: Scope = 'mine';
 
@@ -42,12 +44,6 @@
         ? [...employeeTabs, ...officerTabs]
         : employeeTabs;
     $: filtered = filter === 'all' ? items : items.filter((item) => item.type === filter);
-    $: total = Object.values(counts).reduce((sum, count) => sum + (count || 0), 0);
-    $: pageTitle = scope === 'all' ? 'Antrean dokumen' : 'Aktivitas saya';
-    $: pageLede =
-        scope === 'all'
-            ? 'Semua dokumen yang masuk ke meja IT, termasuk permintaan karyawan dan dokumen officer.'
-            : 'Semua draft dan permintaan yang Anda buat lewat portal, dalam satu tempat.';
 
     onMount(async () => {
         const state = await requireSession(`${base}/requests`);
@@ -67,12 +63,13 @@
             });
             items = response.items;
             counts = response.counts;
+            totalCount = response.total;
         } catch (err) {
             if (err instanceof ApiError && err.status === 401) {
                 redirectToLogin(`${base}/requests`);
                 return;
             }
-            error = err instanceof Error ? err.message : 'Aktivitas gagal dimuat.';
+            error = 'Aktivitas tidak dapat dimuat. Coba lagi.';
         } finally {
             loading = false;
         }
@@ -98,32 +95,27 @@
 </script>
 
 <svelte:head>
-    <title>Aktivitas — IT Self Service</title>
+    <title>Aktivitas · IT Self Service</title>
 </svelte:head>
 
-<section class="page-head page-head-compact">
-    <div class="frame page-head-inner">
-        <nav class="crumbs" aria-label="Breadcrumb">
-            <a href="{base}/">Beranda</a>
-            <span aria-hidden="true">/</span>
-            <span>Aktivitas</span>
-        </nav>
-        <p class="eyebrow">Riwayat dokumen</p>
-        <h1>{pageTitle}</h1>
-        <p class="page-head-lede">{pageLede}</p>
-    </div>
-</section>
+<PageHeader
+    title="Aktivitas"
+    lede="Pantau status semua permintaan dan dokumen serah terima."
+    crumbs={[
+        { label: 'Beranda', href: `${base}/` },
+        { label: 'Aktivitas' },
+    ]}
+/>
 
 <section class="frame activity-page">
     <div class="activity-toolbar">
-        <div class="tab-list" role="tablist" aria-label="Filter jenis dokumen">
+        <div class="tab-list" role="group" aria-label="Filter jenis dokumen">
             {#each tabs as tab}
                 <button
                     type="button"
                     class="tab"
                     class:active={filter === tab.value}
-                    role="tab"
-                    aria-selected={filter === tab.value}
+                    aria-pressed={filter === tab.value}
                     on:click={() => (filter = tab.value)}
                 >
                     {tab.label}
@@ -140,6 +132,7 @@
                         type="button"
                         class="scope-option"
                         class:active={scope === 'mine'}
+                        aria-pressed={scope === 'mine'}
                         on:click={() => changeScope('mine')}
                     >
                         Milik saya
@@ -148,13 +141,14 @@
                         type="button"
                         class="scope-option"
                         class:active={scope === 'all'}
+                        aria-pressed={scope === 'all'}
                         on:click={() => changeScope('all')}
                     >
-                        Semua
+                        Semua dokumen
                     </button>
                 </div>
             {/if}
-            <p class="toolbar-total">{total} dokumen</p>
+            <p class="toolbar-total">{totalCount} dokumen</p>
         </div>
     </div>
 
@@ -163,13 +157,12 @@
     {:else if error}
         <div class="alert alert-error" role="alert">{error}</div>
     {:else if filtered.length === 0}
-        <div class="panel-empty panel-empty-large">
-            <p class="eyebrow">Belum ada dokumen</p>
-            <h2>{filter === 'all' ? 'Mulai dari formulir pertama Anda.' : 'Tidak ada dokumen pada kategori ini.'}</h2>
+        <div class="panel-empty">
+            <h2>{filter === 'all' ? 'Belum ada aktivitas' : 'Tidak ada dokumen di kategori ini'}</h2>
             <p>
                 {filter === 'all'
-                    ? 'Permintaan aset, akun, material, dan laporan kerusakan akan muncul di sini.'
-                    : 'Coba pilih kategori lain atau buat dokumen baru.'}
+                    ? 'Permintaan yang Anda buat akan muncul di sini.'
+                    : 'Pilih kategori lain atau buat dokumen baru.'}
             </p>
             <div class="empty-actions">
                 <a class="btn btn-primary" href="{base}/forms/asset-request">Buat permintaan</a>
@@ -193,15 +186,19 @@
                 >
                     <span class="activity-doc">
                         <span class="activity-doc-name">{item.name}</span>
-                        <span class="activity-doc-summary">{item.summary || 'Tanpa ringkasan'}</span>
+                        {#if item.summary}
+                            <span class="activity-doc-summary">{item.summary}</span>
+                        {/if}
                     </span>
-                    <span class="activity-type">{item.type_label}</span>
-                    <span class="activity-date">{formatDate(item.date)}</span>
+                    <span class="activity-meta">
+                        <span class="activity-type">{item.type_label}</span>
+                        <span class="activity-date">{formatDate(item.date)}</span>
+                    </span>
                     <span class="activity-status">
                         <StatusBadge code={stateTone(item.state)} label={labelFor(item)} />
                     </span>
                     <span class="activity-arrow" aria-hidden="true">
-                        <Icon name="arrow-right" size={15} />
+                        <Icon name="arrow-right" size={16} />
                     </span>
                 </button>
             {/each}

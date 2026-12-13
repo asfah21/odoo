@@ -274,7 +274,7 @@ async function request<T>(
             error?: { code?: string; message?: string };
         } | null;
         throw new ApiError(
-            error?.error?.message || 'Terjadi kesalahan. Silakan coba lagi.',
+            error?.error?.message || 'Permintaan tidak dapat diproses. Coba lagi.',
             error?.error?.code || 'http_error',
             response.status,
         );

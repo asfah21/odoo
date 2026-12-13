@@ -131,13 +131,12 @@
 
 <div
     class="lookup"
-    class:open
     bind:this={container}
     on:focusout={handleBlur}
 >
     {#if label}<label class="lookup-label" for={id}>{label}{#if required}<span class="required-mark" aria-hidden="true">*</span>{/if}</label>{/if}
     <div class="lookup-input-wrap">
-        <span class="lookup-icon" aria-hidden="true">⌕</span>
+        <span class="lookup-icon" aria-hidden="true"><Icon name="search" size={16} /></span>
         <input
             bind:this={input}
             {id}
@@ -148,6 +147,9 @@
             aria-controls="{id}-listbox"
             aria-expanded={open}
             aria-haspopup="listbox"
+            aria-activedescendant={open && activeIndex >= 0 && options[activeIndex]
+                ? `${id}-option-${options[activeIndex].id}`
+                : undefined}
             autocomplete="off"
             {disabled}
             {required}
@@ -176,6 +178,7 @@
                         type="button"
                         class="lookup-option"
                         class:active={index === activeIndex}
+                        id="{id}-option-{option.id}"
                         role="option"
                         aria-selected={selected?.id === option.id}
                         on:mousedown|preventDefault
