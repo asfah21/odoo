@@ -46,7 +46,7 @@
         <field name="name">it.ticket.kanban</field>
         <field name="model">it_asset.ticket</field>
         <field name="arch" type="xml">
-            <kanban default_group_by="state" quick_create="false" class="o_kanban_small_column">
+            <kanban default_group_by="state" quick_create="false" class="o_kanban_small_column it-ticket-kanban">
                 <field name="name"/>
                 <field name="subject"/>
                 <field name="category_id"/>
@@ -58,27 +58,55 @@
                 <field name="sla_resolution_status"/>
                 <templates>
                     <t t-name="card">
-                        <div class="d-flex justify-content-between align-items-start gap-2">
-                            <strong class="text-truncate" t-esc="record.name.value"/>
-                            <field name="priority" widget="badge"/>
-                        </div>
-                        <div class="text-truncate mt-1" t-esc="record.subject.value"/>
-                        <div class="text-muted small text-truncate mt-1">
-                            <field name="category_id"/>
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center mt-2">
-                            <span class="text-muted small">
-                                <i class="fa fa-user-o me-1"/>
-                                <field name="reported_by_id"/>
-                            </span>
-                            <field name="assigned_to_id" widget="many2one_avatar_employee"/>
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center mt-2">
-                            <field name="sla_resolution_status" widget="badge"/>
-                            <span class="text-muted small" t-if="record.resolution_deadline.value">
-                                <i class="fa fa-clock-o me-1"/>
-                                <field name="resolution_deadline" widget="datetime"/>
-                            </span>
+                        <div t-attf-class="it-ticket-card it-ticket-card--{{ record.state.raw_value }} oe_kanban_global_click">
+                            <div class="it-ticket-card__header">
+                                <span class="it-ticket-card__ref">
+                                    <span class="it-ticket-card__dot" aria-hidden="true"/>
+                                    <t t-esc="record.name.value"/>
+                                </span>
+                                <span t-attf-class="it-ticket-card__priority it-ticket-card__priority--{{ record.priority.raw_value }}">
+                                    <t t-esc="record.priority.value"/>
+                                </span>
+                            </div>
+
+                            <div class="it-ticket-card__subject" t-esc="record.subject.value"/>
+
+                            <div class="it-ticket-card__tags">
+                                <span class="it-ticket-card__category" t-if="record.category_id.value">
+                                    <i class="fa fa-tag" aria-hidden="true"/>
+                                    <t t-esc="record.category_id.value"/>
+                                </span>
+                                <span t-if="record.sla_resolution_status.raw_value !== 'na'"
+                                      t-attf-class="it-ticket-card__sla it-ticket-card__sla--{{ record.sla_resolution_status.raw_value }}">
+                                    <i class="fa fa-shield" aria-hidden="true"/>
+                                    <t t-esc="record.sla_resolution_status.value"/>
+                                </span>
+                            </div>
+
+                            <div class="it-ticket-card__people">
+                                <span class="it-ticket-card__person" title="Reported by">
+                                    <field name="reported_by_id" widget="many2one_avatar_employee" t-if="record.reported_by_id.value"/>
+                                    <span class="it-ticket-card__muted" t-else="">—</span>
+                                </span>
+                                <span class="it-ticket-card__person it-ticket-card__person--assignee" title="Assigned to">
+                                    <field name="assigned_to_id" widget="many2one_avatar_employee" t-if="record.assigned_to_id.value"/>
+                                    <span class="it-ticket-card__unassigned" t-else="">
+                                        <i class="fa fa-user-plus" aria-hidden="true"/>
+                                        <span>Unassigned</span>
+                                    </span>
+                                </span>
+                            </div>
+
+                            <div class="it-ticket-card__footer">
+                                <span t-attf-class="it-ticket-card__state it-ticket-card__state--{{ record.state.raw_value }}">
+                                    <t t-esc="record.state.value"/>
+                                </span>
+                                <span t-if="record.resolution_deadline.value"
+                                      t-attf-class="it-ticket-card__deadline {{ record.sla_resolution_status.raw_value === 'breached' ? 'it-ticket-card__deadline--overdue' : '' }}">
+                                    <i class="fa fa-clock-o" aria-hidden="true"/>
+                                    <field name="resolution_deadline" widget="datetime"/>
+                                </span>
+                            </div>
                         </div>
                     </t>
                 </templates>

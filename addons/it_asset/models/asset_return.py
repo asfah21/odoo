@@ -917,7 +917,12 @@ class ITAssetReturnLine(models.Model):
             'is_stock_synced': False,
         })
 
-        if was_stockable and was_stock_synced:
+        if was_stockable and (
+            was_stock_synced
+            or asset._has_lot_quantity_in_location(
+                asset._get_it_location('it_user')
+            )
+        ):
             asset.sudo()._trigger_stock_return(self.return_id.sender_id)
 
         # An out-of-service asset remains out of service.  Clearing its owner

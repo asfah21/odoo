@@ -1,6 +1,6 @@
 {
     'name': 'IT Department',
-    'version': '18.0.1.2.3',
+    'version': '18.0.1.2.4',
     'summary': 'Centralized IT management for PT GSI – Site Wolo',
     'sequence': 1,
     'category': 'IT',
@@ -60,6 +60,7 @@
             'it_asset/static/src/components/ask_ai/ask_ai.js',
             'it_asset/static/src/components/ask_ai/ask_ai.xml',
             'it_asset/static/src/components/ask_ai/ask_ai.scss',
+            'it_asset/static/src/scss/ticket_kanban.scss',
             'it_asset/static/src/scss/stock_dashboard.scss',
         ],
         'web.assets_frontend': [

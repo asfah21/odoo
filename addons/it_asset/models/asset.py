@@ -1,5 +1,6 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools import float_compare
 from dateutil.relativedelta import relativedelta
 import logging
 
@@ -297,7 +298,8 @@ class ITAsset(models.Model):
         if 'employee_id' in vals or 'unit_id' in vals:
             if vals.get('employee_id') or vals.get('unit_id'):
                 vals['state'] = 'in_use'
-                vals['is_stock_synced'] = True
+                if not skip_sync:
+                    vals['is_stock_synced'] = True
             else:
                  vals['state'] = 'available'
                  vals['is_stock_synced'] = False
@@ -355,7 +357,12 @@ class ITAsset(models.Model):
                     continue
                 has_owner = bool(record.employee_id or record.unit_id)
                 desired_state = 'in_use' if has_owner else 'available'
-                desired_sync = has_owner and record._is_stockable()
+                if skip_sync:
+                    # Handover flows manage their own stock documents and
+                    # update is_stock_synced after the transfer succeeds.
+                    desired_sync = record.is_stock_synced
+                else:
+                    desired_sync = has_owner and record._is_stockable()
                 if (
                     record.state != desired_state
                     or record.is_stock_synced != desired_sync
@@ -521,8 +528,74 @@ class ITAsset(models.Model):
         self.env['ir.config_parameter'].sudo().set_param(param_key, loc.id)
         return loc
 
+    def _check_lot_move_consistency(self, lot, src, dest):
+        """Validate stock consistency before moving an asset's lot/serial.
+
+        Serial-tracked products may only have one unit across a location tree.
+        Odoo only detects duplicates after the transfer is validated, raising a
+        technical "serial number has already been assigned" error.  Check it up
+        front so the operator gets an actionable message instead.
+        """
+        self.ensure_one()
+        product = self.product_id
+        Quant = self.env['stock.quant'].sudo()
+        rounding = product.uom_id.rounding
+
+        available = Quant._get_available_quantity(
+            product, src, lot_id=lot, strict=True,
+        )
+        if float_compare(available, 1.0, precision_rounding=rounding) < 0:
+            raise UserError(_(
+                "STOCK RESERVATION FAILED: Serial/lot %(lot)s for %(product)s "
+                "is not available in %(location)s."
+            ) % {
+                'lot': lot.name,
+                'product': product.display_name,
+                'location': src.display_name,
+            })
+
+        if product.tracking != 'serial':
+            return
+
+        dest_quants = Quant.search([
+            ('product_id', '=', product.id),
+            ('lot_id', '=', lot.id),
+            ('location_id', 'child_of', dest.id),
+            ('quantity', '!=', 0),
+        ])
+        dest_total = sum(dest_quants.mapped('quantity'))
+        # When the source is already inside the destination subtree (e.g.
+        # User -> IT), the move does not change that subtree's total.
+        # Otherwise it adds one unit to the destination subtree.
+        if not src._child_of(dest):
+            dest_total += 1.0
+        if float_compare(abs(dest_total), 1.0, precision_rounding=rounding) > 0:
+            detail = ', '.join(sorted(set(
+                '%s (%g)' % (quant.location_id.display_name, quant.quantity)
+                for quant in dest_quants
+            )))
+            raise UserError(_(
+                "Stok serial %(lot)s untuk %(product)s tidak konsisten: "
+                "ditemukan duplikat/quant berlebih di lokasi tujuan "
+                "%(location)s (%(detail)s). Pastikan hanya ada 1 unit di "
+                "lokasi yang benar sebelum memproses transfer."
+            ) % {
+                'lot': lot.name,
+                'product': product.display_name,
+                'location': dest.display_name,
+                'detail': detail or '-',
+            })
+
     def _create_it_stock_move(self, src, dest, reference):
         """Standard Odoo 18 Internal Transfer Logic with proper error handling"""
+        self.ensure_one()
+        product = self.product_id
+        lot = self.lot_id
+        rounding = product.uom_id.rounding
+
+        if lot:
+            self._check_lot_move_consistency(lot, src, dest)
+
         ptype = self.env['stock.picking.type'].sudo().search([
             ('code', '=', 'internal'),
             ('company_id', '=', self.env.company.id),
@@ -539,14 +612,43 @@ class ITAsset(models.Model):
         })
         
         move = self.env['stock.move'].sudo().create({
-            'name': reference, 'product_id': self.product_id.id,
-            'product_uom_qty': 1.0, 'product_uom': self.product_id.uom_id.id,
+            'name': reference, 'product_id': product.id,
+            'product_uom_qty': 1.0, 'product_uom': product.uom_id.id,
             'picking_id': picking.id, 'location_id': src.id, 'location_dest_id': dest.id,
         })
         
         picking.action_confirm()
-        picking.action_assign()
-        
+
+        if lot:
+            # The source location (IT/User) is shared by every asset of the
+            # same product, so a generic action_assign() may reserve another
+            # serial.  Drop that reservation and reserve this asset's lot.
+            if move.move_line_ids:
+                move._do_unreserve()
+            taken = move._update_reserved_quantity(
+                1.0, src, lot_id=lot, strict=True,
+            )
+            move_lines = move.move_line_ids
+            if (float_compare(taken, 1.0, precision_rounding=rounding) < 0
+                    or not move_lines):
+                picking.action_cancel()
+                picking.unlink()
+                raise UserError(_(
+                    "STOCK RESERVATION FAILED: Serial/lot %(lot)s for "
+                    "%(product)s could not be reserved in %(location)s. "
+                    "Perhaps it was just taken by another user."
+                ) % {
+                    'lot': lot.name,
+                    'product': product.display_name,
+                    'location': src.display_name,
+                })
+            # An asset is one physical unit: keep a single picked line with
+            # the exact lot of this asset.
+            move_lines.write({'quantity': 1.0, 'picked': True})
+            move._recompute_state()
+        else:
+            picking.action_assign()
+
         # HERE IS THE REAL ATOMICITY (Relying on Odoo internal engine)
         if picking.state == 'assigned':
             move_lines = picking.move_line_ids
@@ -554,14 +656,13 @@ class ITAsset(models.Model):
                 picking.action_cancel()
                 picking.unlink()
                 raise UserError(_("STOCK RESERVATION FAILED: No move line was generated."))
-            # An asset is one physical unit. Put the unit on the first
-            # reservation line and clear any extra quant lines to avoid
-            # consuming more than one unit.
-            for index, line in enumerate(move_lines):
-                if self.lot_id:
-                    line.lot_id = self.lot_id.id
-                line.quantity = 1.0 if index == 0 else 0.0
-                line.picked = index == 0
+            if not lot:
+                # An asset is one physical unit. Put the unit on the first
+                # reservation line and clear any extra quant lines to avoid
+                # consuming more than one unit.
+                for index, line in enumerate(move_lines):
+                    line.quantity = 1.0 if index == 0 else 0.0
+                    line.picked = index == 0
             picking.button_validate()
         else:
             # Clean exit for failures
@@ -574,6 +675,19 @@ class ITAsset(models.Model):
 
     def _trigger_stock_return(self, target):
         self._create_it_stock_move(self._get_it_location('it_user'), self._get_it_location('it_source'), _("Return: %s") % target.name)
+
+    def _has_lot_quantity_in_location(self, location):
+        """Return whether this asset's lot currently has stock in location."""
+        self.ensure_one()
+        if not self.lot_id:
+            return False
+        quants = self.env['stock.quant'].sudo().search([
+            ('product_id', '=', self.product_id.id),
+            ('lot_id', '=', self.lot_id.id),
+            ('location_id', '=', location.id),
+            ('quantity', '>', 0),
+        ])
+        return bool(quants)
 
     # --- DASHBOARD (Optimized _read_group) ---
 
