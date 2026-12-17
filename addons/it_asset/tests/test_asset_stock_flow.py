@@ -108,3 +108,70 @@ class TestAssetSerialStockFlow(TransactionCase):
         self.assertEqual(return_doc.state, 'draft')
         self.assertEqual(self.asset.employee_id, self.employee)
         self.assertEqual(self._lot_quantity(self.user_location), 1.0)
+
+    def test_serial_return_succeeds_when_stock_already_in_it(self):
+        # Legacy state: owner and sync flag are set, but the physical quant
+        # never left the IT location.
+        self.env['stock.quant']._update_available_quantity(
+            self.product, self.user_location, -1.0, lot_id=self.lot,
+        )
+        self.env['stock.quant']._update_available_quantity(
+            self.product, self.it_location, 1.0, lot_id=self.lot,
+        )
+        self.assertTrue(self.asset.is_stock_synced)
+
+        return_doc = self._create_return(self.asset)
+        return_doc.action_confirm()
+
+        self.assertEqual(return_doc.state, 'returned')
+        self.assertEqual(self._lot_quantity(self.user_location), 0.0)
+        self.assertEqual(self._lot_quantity(self.it_location), 1.0)
+        self.assertFalse(self.asset.employee_id)
+        self.assertFalse(self.asset.is_stock_synced)
+
+    def test_serial_return_reports_stock_in_other_location(self):
+        warehouse = self.env['stock.warehouse'].search(
+            [('company_id', '=', self.env.company.id)], limit=1,
+        )
+        self.env['stock.quant']._update_available_quantity(
+            self.product, self.user_location, -1.0, lot_id=self.lot,
+        )
+        self.env['stock.quant']._update_available_quantity(
+            self.product, warehouse.lot_stock_id, 1.0, lot_id=self.lot,
+        )
+
+        return_doc = self._create_return(self.asset)
+        with self.assertRaisesRegex(UserError, 'Lokasi stok saat ini'):
+            with self.env.cr.savepoint():
+                return_doc.action_confirm()
+
+        self.assertEqual(return_doc.state, 'draft')
+        self.assertEqual(
+            self._lot_quantity(warehouse.lot_stock_id), 1.0,
+        )
+
+    def test_handover_reconciles_legacy_owner_with_stock_in_it(self):
+        self.env['stock.quant']._update_available_quantity(
+            self.product, self.user_location, -1.0, lot_id=self.lot,
+        )
+        self.env['stock.quant']._update_available_quantity(
+            self.product, self.it_location, 1.0, lot_id=self.lot,
+        )
+        new_employee = self.env['hr.employee'].create({
+            'name': 'IT Asset Serial Employee 2',
+        })
+        handover = self.env['it_asset.handover'].with_user(
+            self.officer
+        ).create({
+            'asset_id': self.asset.id,
+            'sender_id': self.employee.id,
+            'receiver_id': new_employee.id,
+            'handover_date': fields.Date.context_today(self.env.user),
+        })
+        handover.action_sign()
+
+        self.assertEqual(handover.state, 'signed')
+        self.assertEqual(self.asset.employee_id, new_employee)
+        self.assertTrue(self.asset.is_stock_synced)
+        self.assertEqual(self._lot_quantity(self.user_location), 1.0)
+        self.assertEqual(self._lot_quantity(self.it_location), 0.0)

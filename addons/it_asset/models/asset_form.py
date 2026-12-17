@@ -423,11 +423,7 @@ class ITItemHandoverLine(models.Model):
             'employee_id': receiver.id,
             'state': 'in_use',
         })
-        if not had_owner and asset.sudo()._is_stockable():
-            asset.sudo()._trigger_stock_assignment(receiver)
-            asset.sudo().with_context(skip_stock_move=True).write({
-                'is_stock_synced': True,
-            })
+        asset.sudo()._ensure_stock_assignment_sync(had_owner)
         _logger.info(
             "Asset %s assigned to %s via Item Handover",
             asset.name, receiver.name,
@@ -539,11 +535,7 @@ class ITAssetHandover(models.Model):
                 'employee_id': receiver.id,
                 'state': 'in_use',
             })
-            if not had_owner and asset.sudo()._is_stockable():
-                asset.sudo()._trigger_stock_assignment(receiver)
-                asset.sudo().with_context(skip_stock_move=True).write({
-                    'is_stock_synced': True,
-                })
+            asset.sudo()._ensure_stock_assignment_sync(had_owner)
 
             _logger.info(
                 "Asset %s handed over to %s via Handover %s",

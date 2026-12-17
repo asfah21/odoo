@@ -528,6 +528,92 @@ class ITAsset(models.Model):
         self.env['ir.config_parameter'].sudo().set_param(param_key, loc.id)
         return loc
 
+    def _reconcile_serial_stock_position(self, lot, src, dest):
+        """Decide whether a serial asset needs the src -> dest move.
+
+        Serial-tracked assets are unique physical units, so the actual quant
+        location is the source of truth rather than ``is_stock_synced`` or the
+        owner fields.  If the serial is not in the source location but already
+        sits in the destination subtree, skip the move instead of failing.
+        """
+        self.ensure_one()
+        product = self.product_id
+        Quant = self.env['stock.quant'].sudo()
+        rounding = product.uom_id.rounding
+
+        src_quants = Quant.search([
+            ('product_id', '=', product.id),
+            ('lot_id', '=', lot.id),
+            ('location_id', '=', src.id),
+        ])
+        src_qty = sum(src_quants.mapped('quantity'))
+        src_available = Quant._get_available_quantity(
+            product, src, lot_id=lot, strict=True,
+        )
+        if float_compare(src_available, 1.0, precision_rounding=rounding) >= 0:
+            return 'move'
+
+        if float_compare(src_qty, 0.0, precision_rounding=rounding) > 0:
+            raise UserError(_(
+                "STOCK RESERVATION FAILED: Serial %(lot)s for %(product)s "
+                "is present in %(location)s but fully reserved by another "
+                "operation. Selesaikan atau batalkan transaksi yang "
+                "mereservasi serial tersebut terlebih dahulu."
+            ) % {
+                'lot': lot.name,
+                'product': product.display_name,
+                'location': src.display_name,
+            })
+
+        all_quants = Quant.search([
+            ('product_id', '=', product.id),
+            ('lot_id', '=', lot.id),
+            ('quantity', '>', 0),
+        ])
+        all_total = sum(all_quants.mapped('quantity'))
+        all_locations = ', '.join(sorted(set(
+            '%s (%g)' % (quant.location_id.display_name, quant.quantity)
+            for quant in all_quants
+        ))) or _('tidak ditemukan di stok internal')
+
+        dest_quants = all_quants.filtered(
+            lambda quant: quant.location_id._child_of(dest)
+        )
+        dest_total = sum(dest_quants.mapped('quantity'))
+        if float_compare(all_total, 1.0, precision_rounding=rounding) > 0:
+            raise UserError(_(
+                "Stok serial %(lot)s untuk %(product)s tidak konsisten: "
+                "ditemukan duplikat/quant berlebih (%(detail)s). Tujuan "
+                "transfer: %(location)s. Pastikan hanya ada 1 unit di "
+                "lokasi yang benar sebelum memproses transfer."
+            ) % {
+                'lot': lot.name,
+                'product': product.display_name,
+                'location': dest.display_name,
+                'detail': all_locations,
+            })
+
+        if float_compare(dest_total, 1.0, precision_rounding=rounding) == 0:
+            _logger.info(
+                "Serial %s for asset %s already in destination %s (%s); "
+                "skipping stock move %s -> %s.",
+                lot.name, self.name, dest.display_name, all_locations,
+                src.display_name, dest.display_name,
+            )
+            return 'already_there'
+
+        raise UserError(_(
+            "STOCK RESERVATION FAILED: Serial %(lot)s for %(product)s "
+            "is not available in %(location)s and is not present in "
+            "%(destination)s. Lokasi stok saat ini: %(detail)s."
+        ) % {
+            'lot': lot.name,
+            'product': product.display_name,
+            'location': src.display_name,
+            'destination': dest.display_name,
+            'detail': all_locations,
+        })
+
     def _check_lot_move_consistency(self, lot, src, dest):
         """Validate stock consistency before moving an asset's lot/serial.
 
@@ -556,6 +642,28 @@ class ITAsset(models.Model):
 
         if product.tracking != 'serial':
             return
+
+        all_positive = Quant.search([
+            ('product_id', '=', product.id),
+            ('lot_id', '=', lot.id),
+            ('quantity', '>', 0),
+        ])
+        all_positive_total = sum(all_positive.mapped('quantity'))
+        if float_compare(all_positive_total, 1.0, precision_rounding=rounding) > 0:
+            detail = ', '.join(sorted(set(
+                '%s (%g)' % (quant.location_id.display_name, quant.quantity)
+                for quant in all_positive
+            )))
+            raise UserError(_(
+                "Stok serial %(lot)s untuk %(product)s tidak konsisten: "
+                "ditemukan duplikat/quant berlebih (%(detail)s). Pastikan "
+                "hanya ada 1 unit di lokasi yang benar sebelum memproses "
+                "transfer."
+            ) % {
+                'lot': lot.name,
+                'product': product.display_name,
+                'detail': detail or '-',
+            })
 
         dest_quants = Quant.search([
             ('product_id', '=', product.id),
@@ -587,13 +695,19 @@ class ITAsset(models.Model):
             })
 
     def _create_it_stock_move(self, src, dest, reference):
-        """Standard Odoo 18 Internal Transfer Logic with proper error handling"""
+        """Standard Odoo 18 Internal Transfer Logic with proper error handling."""
         self.ensure_one()
         product = self.product_id
         lot = self.lot_id
         rounding = product.uom_id.rounding
 
         if lot:
+            if (
+                product.tracking == 'serial'
+                and self._reconcile_serial_stock_position(lot, src, dest)
+                    == 'already_there'
+            ):
+                return False
             self._check_lot_move_consistency(lot, src, dest)
 
         ptype = self.env['stock.picking.type'].sudo().search([
@@ -669,12 +783,45 @@ class ITAsset(models.Model):
             picking.action_cancel()
             picking.unlink()
             raise UserError(_("STOCK RESERVATION FAILED: The item at %s could not be reserved. Perhaps it was just taken by another user.") % src.display_name)
+        return True
 
     def _trigger_stock_assignment(self, target):
-        self._create_it_stock_move(self._get_it_location('it_source'), self._get_it_location('it_user'), _("Assigned: %s") % target.name)
+        return self._create_it_stock_move(
+            self._get_it_location('it_source'),
+            self._get_it_location('it_user'),
+            _("Assigned: %s") % target.name,
+        )
 
     def _trigger_stock_return(self, target):
-        self._create_it_stock_move(self._get_it_location('it_user'), self._get_it_location('it_source'), _("Return: %s") % target.name)
+        return self._create_it_stock_move(
+            self._get_it_location('it_user'),
+            self._get_it_location('it_source'),
+            _("Return: %s") % target.name,
+        )
+
+    def _ensure_stock_assignment_sync(self, had_owner):
+        """Keep stock and is_stock_synced aligned after a handover write.
+
+        Normal first assignments move IT -> User.  For lot/serial assets that
+        already have an owner record, reconcile legacy states where physical
+        stock never left IT (or already sits in User) using the actual quant.
+        """
+        self.ensure_one()
+        if not self._is_stockable():
+            return
+        needs_assignment = not had_owner
+        if not needs_assignment and self.lot_id:
+            needs_assignment = not self._has_lot_quantity_in_location(
+                self._get_it_location('it_user')
+            )
+        if needs_assignment:
+            target = self.employee_id or self.unit_id
+            if target:
+                self._trigger_stock_assignment(target)
+        if not had_owner or self.lot_id:
+            self.with_context(skip_stock_move=True).write({
+                'is_stock_synced': True,
+            })
 
     def _has_lot_quantity_in_location(self, location):
         """Return whether this asset's lot currently has stock in location."""
