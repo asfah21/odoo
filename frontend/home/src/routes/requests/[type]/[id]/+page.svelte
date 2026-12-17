@@ -10,7 +10,6 @@
     import {
         ApiError,
         downloadRequestExcel,
-        downloadRequestPdf,
         fulfillMaterialRequest,
         getRequest,
         loadReturnItems,
@@ -43,7 +42,6 @@
     let actionError = '';
     let record: RequestDetail | null = null;
     let submitting = false;
-    let pdfBusy = false;
     let excelBusy = false;
     let actionBusy = false;
     let signatureData = '';
@@ -154,23 +152,6 @@
             actionError = err instanceof Error ? err.message : 'Dokumen gagal dikirim.';
         } finally {
             submitting = false;
-        }
-    }
-
-    async function downloadPdf() {
-        if (!record || pdfBusy) return;
-        actionError = '';
-        pdfBusy = true;
-        try {
-            await downloadRequestPdf(record.type, record.id, record.name);
-        } catch (err) {
-            if (err instanceof ApiError && err.status === 401) {
-                redirectToLogin(`${base}/requests/${record.type}/${record.id}`);
-                return;
-            }
-            actionError = err instanceof Error ? err.message : 'PDF gagal diunduh.';
-        } finally {
-            pdfBusy = false;
         }
     }
 
@@ -407,15 +388,7 @@
                     {submitting ? 'Mengirim…' : 'Kirim sekarang'}
                 </button>
             {/if}
-            {#if record.can_download_pdf}
-                <button
-                    type="button"
-                    class="btn btn-secondary btn-sm"
-                    disabled={pdfBusy}
-                    on:click={downloadPdf}
-                >
-                    {pdfBusy ? 'Menyiapkan PDF…' : 'Unduh PDF'}
-                </button>
+            {#if record.can_download_excel}
                 <button
                     type="button"
                     class="btn btn-secondary btn-sm"

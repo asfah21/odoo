@@ -176,6 +176,7 @@ export interface RequestDetail {
     updated_at: string | false;
     can_edit: boolean;
     can_download_pdf: boolean;
+    can_download_excel: boolean;
     officer_only?: boolean;
     has_signature?: boolean;
     sender?: Employee | null;

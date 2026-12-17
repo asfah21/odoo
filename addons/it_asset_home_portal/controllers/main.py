@@ -575,6 +575,7 @@ class ITAssetHomePortalController(http.Controller):
             'updated_at': self._datetime_iso(record.write_date),
             'can_edit': record.state == 'draft',
             'can_download_pdf': bool(config['report']),
+            'can_download_excel': bool(EXCEL_METHODS.get(rtype)),
             'officer_only': bool(config['officer_only']),
             'has_signature': bool(
                 record.signature if 'signature' in record._fields else False

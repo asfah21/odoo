@@ -172,8 +172,8 @@ Status yang dipakai: `400` validasi, `401` belum login, `403` akses/CSRF,
 - Excel memakai template dan method existing di
   `addons/it_asset/static/excel_templates/`; endpoint mengarahkan browser ke
   attachment `/web/content/...` yang dihasilkan method tersebut. Asset Return
-  dibatasi 17 baris item oleh template Excel, gunakan PDF untuk dokumen lebih
-  besar.
+  memakai `asset_return_template.xlsx` dan menambah baris item secara dinamis
+  bila jumlah item melebihi blok 17 baris template.
 - Baris material/aksesori/item yang sudah tersimpan tidak dapat dihapus dari
   portal karena ACL `unlink` karyawan/officer memang tidak diberikan; baris
   baru bisa dihapus sebelum disimpan.

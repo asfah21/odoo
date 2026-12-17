@@ -145,5 +145,5 @@ form yang sesuai.
 - Formulir officer aktif untuk user dengan grup `it_asset.group_it_asset_officer`.
 - Detail dokumen officer menyediakan signature pad, load item pengembalian,
   approval, dan modal fulfillment material.
-- Detail dokumen menyediakan unduhan PDF dan Excel.
+- Detail dokumen menyediakan unduhan Excel (tombol PDF tidak ditampilkan di `/ui/home`).
 - `npm run check` dan `npm run build` harus lulus sebelum deploy.

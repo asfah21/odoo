@@ -7,6 +7,7 @@ Excel Template Export untuk IT Asset Module
 """
 
 import base64
+import copy
 import logging
 import os
 import re
@@ -84,7 +85,7 @@ class ITAssetExcelTemplate(models.AbstractModel):
     # ZIP SURGERY ENGINE
     # ============================================
 
-    def _fill_template(self, template_name, cell_data, sheet_index=0):
+    def _fill_template(self, template_name, cell_data, sheet_index=0, row_insertions=None):
         """
         Engine utama ZIP Surgery:
         - Copy template ke tempfile
@@ -127,6 +128,13 @@ class ITAssetExcelTemplate(models.AbstractModel):
 
             # Edit hanya XML sheet tersebut
             sheet_xml_bytes = all_files[sheet_key]
+            for insertion in row_insertions or []:
+                sheet_xml_bytes = self._insert_sheet_rows(
+                    sheet_xml_bytes,
+                    insert_after_row=insertion['insert_after_row'],
+                    template_row=insertion['template_row'],
+                    count=insertion.get('count', 0),
+                )
             modified_sheet_xml = self._inject_cell_values(sheet_xml_bytes, cell_data)
             all_files[sheet_key] = modified_sheet_xml
 
@@ -227,6 +235,135 @@ class ITAssetExcelTemplate(models.AbstractModel):
         raise UserError(_(
             "Sheet index %s tidak ditemukan dalam template."
         ) % sheet_index)
+
+    def _offset_cell_ref(self, ref, offset):
+        """Add offset to the row number of an A1 cell reference."""
+        match = re.match(r'^([A-Za-z]+)(\d+)$', ref or '')
+        if not match:
+            return ref
+        return '%s%s' % (match.group(1), int(match.group(2)) + offset)
+
+    def _cell_ref_row(self, ref):
+        match = re.match(r'^[A-Za-z]+(\d+)$', ref or '')
+        return int(match.group(1)) if match else None
+
+    def _shift_existing_row_element(self, row_el, offset):
+        row_number = int(row_el.get('r'))
+        row_el.set('r', str(row_number + offset))
+        for cell_el in row_el.findall('x:c', NSMAP):
+            ref = cell_el.get('r')
+            if ref:
+                cell_el.set('r', self._offset_cell_ref(ref, offset))
+
+    def _clone_row_element(self, template_row_el, target_row):
+        """Clone a template row into target_row, preserving style but clearing values."""
+        clone = copy.deepcopy(template_row_el)
+        clone.set('r', str(target_row))
+        for cell_el in clone.findall('x:c', NSMAP):
+            ref = cell_el.get('r')
+            if ref:
+                match = re.match(r'^([A-Za-z]+)\d+$', ref)
+                if match:
+                    cell_el.set('r', '%s%s' % (match.group(1), target_row))
+            for child in list(cell_el):
+                cell_el.remove(child)
+            if 't' in cell_el.attrib:
+                del cell_el.attrib['t']
+        return clone
+
+    def _insert_sheet_rows(self, sheet_xml_bytes, insert_after_row, template_row, count):
+        """Insert `count` cloned rows after `insert_after_row`.
+
+        Rows below the insertion point, their cell references, merged ranges,
+        and the sheet dimension are shifted down so the footer/signature block
+        stays intact.  This is used by the asset return template so documents
+        with more items than the original 17-row block still export cleanly.
+        """
+        if count <= 0:
+            return sheet_xml_bytes
+
+        root = etree.fromstring(sheet_xml_bytes)
+        sheet_data_el = root.find('.//x:sheetData', NSMAP)
+        if sheet_data_el is None:
+            return sheet_xml_bytes
+
+        rows = sheet_data_el.findall('x:row', NSMAP)
+        row_by_number = {int(row_el.get('r')): row_el for row_el in rows}
+        template_row_el = row_by_number.get(template_row)
+        anchor_row_el = row_by_number.get(insert_after_row)
+        if template_row_el is None or anchor_row_el is None:
+            _logger.warning(
+                "Baris template %s / anchor %s tidak ditemukan; rows tidak disisipkan.",
+                template_row, insert_after_row,
+            )
+            return sheet_xml_bytes
+
+        for row_el in rows:
+            if int(row_el.get('r')) > insert_after_row:
+                self._shift_existing_row_element(row_el, count)
+
+        insert_index = list(sheet_data_el).index(anchor_row_el) + 1
+        for offset in range(1, count + 1):
+            clone = self._clone_row_element(
+                template_row_el, template_row + offset
+            )
+            sheet_data_el.insert(insert_index + offset - 1, clone)
+
+        merge_cells_el = root.find('.//x:mergeCells', NSMAP)
+        if merge_cells_el is not None:
+            template_merges = []
+            for merge_el in merge_cells_el.findall('x:mergeCell', NSMAP):
+                ref = merge_el.get('ref') or ''
+                start, sep, end = ref.partition(':')
+                if not sep:
+                    end = start
+                start_row = self._cell_ref_row(start)
+                end_row = self._cell_ref_row(end)
+                if start_row == template_row and end_row == template_row:
+                    template_merges.append((start, end))
+                if start_row is not None and start_row > insert_after_row:
+                    start = self._offset_cell_ref(start, count)
+                if end_row is not None and end_row > insert_after_row:
+                    end = self._offset_cell_ref(end, count)
+                if sep:
+                    merge_el.set('ref', '%s:%s' % (start, end))
+                else:
+                    merge_el.set('ref', start)
+
+            for offset in range(1, count + 1):
+                for start, end in template_merges:
+                    new_merge = etree.SubElement(
+                        merge_cells_el,
+                        '{%s}mergeCell' % NS_SPREADSHEET,
+                    )
+                    new_merge.set('ref', '%s:%s' % (
+                        self._offset_cell_ref(start, offset),
+                        self._offset_cell_ref(end, offset),
+                    ))
+            if merge_cells_el.get('count'):
+                merge_cells_el.set(
+                    'count', str(len(merge_cells_el.findall('x:mergeCell', NSMAP)))
+                )
+
+        dimension_el = root.find('.//x:dimension', NSMAP)
+        if dimension_el is not None:
+            ref = dimension_el.get('ref') or ''
+            start, sep, end = ref.partition(':')
+            if sep:
+                end_row = self._cell_ref_row(end)
+                if end_row is not None and end_row > insert_after_row:
+                    dimension_el.set(
+                        'ref', '%s:%s' % (
+                            start, self._offset_cell_ref(end, count)
+                        )
+                    )
+
+        return etree.tostring(
+            root,
+            xml_declaration=True,
+            encoding='UTF-8',
+            standalone=True,
+        )
 
     def _inject_cell_values(self, sheet_xml_bytes, cell_data):
         """
@@ -632,15 +769,15 @@ class ITAssetExcelTemplate(models.AbstractModel):
         asset_return.check_access('read')
 
         # The cloned Handover template has 17 item rows (21-37) before the
-        # signature block.  PDF remains available for larger documents.
-        max_row = 37
+        # notes and signature block.  Extra item rows are inserted dynamically
+        # so larger documents do not need a separate PDF output.
+        max_template_row = 37
         start_row = 21
-        if len(asset_return.line_ids) > (max_row - start_row + 1):
-            raise UserError(_(
-                "Maksimal 17 baris item untuk export Excel. "
-                "Gunakan tombol Print Return (PDF) untuk dokumen dengan "
-                "item lebih banyak."
-            ))
+        template_item_rows = max_template_row - start_row + 1
+        line_count = len(asset_return.line_ids)
+        extra_rows = max(0, line_count - template_item_rows)
+        signature_row = 45 + extra_rows
+        notes_row = 38 + extra_rows
 
         tgl = asset_return.return_date
         cell_data = {
@@ -653,18 +790,16 @@ class ITAssetExcelTemplate(models.AbstractModel):
             'I15': asset_return.sender_id.job_id.name if asset_return.sender_id and asset_return.sender_id.job_id else '',
             'Z14': asset_return.receiver_id.name if asset_return.receiver_id else '',
             'Z15': asset_return.receiver_id.job_id.name if asset_return.receiver_id and asset_return.receiver_id.job_id else '',
-            'C45': asset_return.sender_id.name if asset_return.sender_id else '',
-            'N45': asset_return.receiver_id.name if asset_return.receiver_id else '',
+            f'C{signature_row}': asset_return.sender_id.name if asset_return.sender_id else '',
+            f'N{signature_row}': asset_return.receiver_id.name if asset_return.receiver_id else '',
         }
         if asset_return.notes:
-            cell_data['A38'] = 'Catatan: %s' % asset_return.notes.replace(
+            cell_data[f'A{notes_row}'] = 'Catatan: %s' % asset_return.notes.replace(
                 '\n', ' '
             )
 
-        current_row = start_row
-        for idx, line in enumerate(asset_return.line_ids, start=1):
-            if current_row > max_row:
-                break
+        for current_row, line in enumerate(asset_return.line_ids, start=start_row):
+            idx = current_row - start_row + 1
 
             if line.item_type == 'asset' and line.asset_id:
                 item_name = self._format_asset_item_name(line.asset_id)
@@ -691,10 +826,18 @@ class ITAssetExcelTemplate(models.AbstractModel):
             cell_data[f'Q{current_row}'] = line.quantity or 0
             cell_data[f'S{current_row}'] = condition_label
             cell_data[f'X{current_row}'] = keterangan
-            current_row += 1
 
+        row_insertions = None
+        if extra_rows:
+            row_insertions = [{
+                'insert_after_row': max_template_row,
+                'template_row': max_template_row,
+                'count': extra_rows,
+            }]
         file_data = self._fill_template(
-            'asset_return_template.xlsx', cell_data
+            'asset_return_template.xlsx',
+            cell_data,
+            row_insertions=row_insertions,
         )
         filename = f"Asset_Return_{asset_return.name}.xlsx"
         filename = filename.replace('/', '_').replace('\\', '_')
